@@ -11,6 +11,16 @@ import { toast, Toaster } from "react-hot-toast";
 import image1 from "../../assets/image/clotes.avif";
 import image2 from "../../assets/image/ele.avif";
 
+// قيمة ثابتة بين 0 و1 لنفس المنتج ونفس الغرض
+function stableValue(id, salt) {
+  const key = `${id}-${salt}`;
+  let hash = 0;
+  for (let i = 0; i < key.length; i++) {
+    hash = (hash * 31 + key.charCodeAt(i)) | 0;
+  }
+  return Math.abs(hash % 1000) / 1000;
+}
+
 const fetchProducts = async ({ queryKey }) => {
   const [_key, { category, search, skip, limit, brand }] = queryKey; // ← أضفنا brand
   let url = "";
@@ -36,15 +46,17 @@ const fetchProducts = async ({ queryKey }) => {
   }
 
   return data.map((p) => {
-    const hasDiscount = Math.random() > 0.5;
-    const discountPercentage = hasDiscount ? Math.floor(Math.random() * 26) + 5 : 0;
+    // نفس المنتج بيطلع بنفس الخصم والتقييم كل مرة: القيم بقت محسوبة من الـ id
+    // بدل Math.random، فالسعر مايتغيرش لما الصفحة تتعاد أو ترجع من صفحة تانية
+    const hasDiscount = stableValue(p.id, "discount") > 0.5;
+    const discountPercentage = hasDiscount ? Math.floor(stableValue(p.id, "percent") * 26) + 5 : 0;
     const discountedPrice =
       discountPercentage > 0 && p.price ? (p.price * (100 - discountPercentage)) / 100 : p.price;
-    const isNew = Math.random() > 0.7;
-    const isBestSeller = Math.random() > 0.8;
-    const reviewsCount = Math.floor(Math.random() * 5) + 1;
+    const isNew = stableValue(p.id, "new") > 0.7;
+    const isBestSeller = stableValue(p.id, "best") > 0.8;
+    const reviewsCount = Math.floor(stableValue(p.id, "reviews") * 5) + 1;
     const reviews = Array.from({ length: reviewsCount }).map((_, i) => ({
-      rating: Math.floor(Math.random() * 5) + 1,
+      rating: Math.floor(stableValue(p.id, `rating-${i}`) * 5) + 1,
       comment: "Great product!",
       reviewerName: `User${i + 1}`,
       date: new Date().toISOString().split("T")[0],

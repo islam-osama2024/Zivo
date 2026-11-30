@@ -47,7 +47,8 @@ const Checkout = () => {
     // ← بنستخدم functions الـ Context مباشرة
     const handleClearCart = () => cartItems.forEach((i) => removeFromCart(i.id));
 
-    const subtotal = cartItems.reduce((t, i) => t + i.price * (i.quantity || 1), 0);
+    // نفس حساب صفحة السلة بالظبط: السعر المخفّض لو موجود
+    const subtotal = cartItems.reduce((t, i) => t + (i.discountedPrice ?? i.price) * (i.quantity || 1), 0);
     const shipping = subtotal > 200 ? 0 : 15;
     const total = subtotal + shipping;
 
@@ -357,4 +358,3 @@ const Checkout = () => {
 };
 
 export default Checkout;
-

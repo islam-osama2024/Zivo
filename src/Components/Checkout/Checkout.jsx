@@ -4,6 +4,7 @@ import { useCart } from "../../Context/CartContext.jsx"; // ← اضفنا ده
 import { useContext } from "react";
 import { AuthContext } from "../../Context/AuthContext.jsx";
 import { useTranslation } from "react-i18next";
+import { SHIPPING_FLAT, FREE_SHIPPING_OVER } from "../../config.js";
 
 const Checkout = () => {
     const { t } = useTranslation();
@@ -79,7 +80,7 @@ const Checkout = () => {
 
     // نفس حساب صفحة السلة بالظبط: السعر المخفّض لو موجود
     const subtotal = cartItems.reduce((t, i) => t + (i.discountedPrice ?? i.price) * (i.quantity || 1), 0);
-    const shipping = subtotal > 200 ? 0 : 15;
+    const shipping = subtotal > FREE_SHIPPING_OVER ? 0 : SHIPPING_FLAT;
     const total = subtotal + shipping;
 
     const handleSubmit = async (e) => {

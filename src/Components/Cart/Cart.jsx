@@ -2,6 +2,7 @@ import React from "react";
 import { useCart } from "../../Context/CartContext";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { SHIPPING_FLAT, FREE_SHIPPING_OVER } from "../../config.js";
 
 export default function Cart() {
   const { t } = useTranslation();
@@ -11,7 +12,7 @@ export default function Cart() {
   const subtotal = cartItems.reduce(
     (acc, item) => acc + (item.discountedPrice ?? item.price) * item.quantity, 0
   );
-  const shipping = subtotal > 200 ? 0 : 15;
+  const shipping = subtotal > FREE_SHIPPING_OVER ? 0 : SHIPPING_FLAT;
   const total = subtotal + shipping;
 
   /* ── Empty ── */
@@ -163,7 +164,7 @@ export default function Cart() {
                 </div>
                 {shipping > 0 && (
                   <p className="text-[11px] text-gray-400 dark:text-gray-500 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-100 dark:border-yellow-800 rounded-lg px-3 py-2">
-                    💡 {t("freeShippingMessage", { amount: (200 - subtotal).toFixed(2) })}
+                    💡 {t("freeShippingMessage", { amount: (FREE_SHIPPING_OVER - subtotal).toFixed(2) })}
                   </p>
                 )}
                 <div className="flex justify-between font-bold text-gray-800 dark:text-gray-100 text-base pt-2 border-t border-gray-100 dark:border-gray-700">

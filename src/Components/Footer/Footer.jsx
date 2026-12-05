@@ -69,17 +69,11 @@ function FooterLinkList({ title, links, visible, delay = 0 }) {
         {title}
       </h3>
       <ul className="mt-6 space-y-3">
-        {links.map(({ key, to, soon }) => (
+        {links.map(({ key, to }) => (
           <li key={to}>
-            {soon ? (
-              <span className="text-gray-500 cursor-default" aria-disabled="true">
-                {t(key)} <span className="text-xs">({t("soon")})</span>
-              </span>
-            ) : (
-              <Link to={to} className="hover:text-emerald-400 transition">
-                {t(key)}
-              </Link>
-            )}
+            <Link to={to} className="hover:text-emerald-400 transition">
+              {t(key)}
+            </Link>
           </li>
         ))}
       </ul>
@@ -122,19 +116,18 @@ export default function Footer() {
     { key: "login", to: "/login" },
   ];
 
-  // These pages are not built yet: shown as "soon", not as dead links
   const companyLinks = [
-    { key: "about", to: "/about", soon: true },
-    { key: "features", to: "/features", soon: true },
-    { key: "works", to: "/works", soon: true },
-    { key: "career", to: "/career", soon: true },
+    { key: "about", to: "/about" },
+    { key: "features", to: "/features" },
+    { key: "works", to: "/works" },
+    { key: "career", to: "/career" },
   ];
 
   const helpLinks = [
-    { key: "customerSupport", to: "/support", soon: true },
-    { key: "deliveryDetails", to: "/delivery", soon: true },
-    { key: "termsConditions", to: "/terms", soon: true },
-    { key: "privacyPolicyLink", to: "/privacy", soon: true },
+    { key: "customerSupport", to: "/support" },
+    { key: "deliveryDetails", to: "/delivery" },
+    { key: "termsConditions", to: "/terms" },
+    { key: "privacyPolicyLink", to: "/privacy" },
   ];
 
   // ── Back to Top ───────────────────────────────────────────────

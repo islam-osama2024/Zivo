@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { API_TIMEOUT_MS } from "../../config.js";
 import { useSearchParams, useNavigate } from "react-router-dom"; // ← أضفنا دول
 import axios from "axios";
 import { useTranslation } from "react-i18next";
@@ -35,7 +36,7 @@ const fetchProducts = async ({ queryKey }) => {
     url = `https://dummyjson.com/products?limit=${limit}&skip=${skip}`;
   }
 
-  const res = await axios.get(url);
+  const res = await axios.get(url, { timeout: API_TIMEOUT_MS });
   let data = res.data.products || res.data;
 
   // ← فلتر الـ brand لو جاي من صفحة Brands
@@ -82,7 +83,7 @@ export default function ProductsPage() {
   const navigate = useNavigate();           // ← جديد
   const brandFilter = searchParams.get("brand") || ""; // ← جديد
 
-  const { data: products = [], isLoading, isError, error, isFetching } = useQuery({
+  const { data: products = [], isLoading, isError, error, isFetching, refetch } = useQuery({
     queryKey: ["products", { category: selectedCategory, search: searchQuery, skip, limit, brand: brandFilter }], // ← أضفنا brand
     queryFn: fetchProducts,
     keepPreviousData: true,
@@ -238,7 +239,14 @@ export default function ProductsPage() {
         {isError && (
           <div className="text-center py-16 text-gray-400 dark:text-gray-500">
             <p className="text-4xl mb-3">⚠️</p>
-            <p className="text-red-500 dark:text-red-400 font-medium">{error.message}</p>
+            <p className="text-red-500 dark:text-red-400 font-medium">{t("failedToLoadProducts")}</p>
+            <p className="text-xs mt-1 break-words px-4">{error?.message}</p>
+            <button
+              onClick={() => refetch()}
+              className="mt-5 px-6 py-2.5 bg-green-500 hover:bg-green-600 text-white rounded-full font-medium transition"
+            >
+              {t("tryAgain")}
+            </button>
           </div>
         )}
 

@@ -3,9 +3,34 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom"; // ← أضف ده
 import axios from "axios";
 import { useTranslation } from "react-i18next";
+import { API_TIMEOUT_MS } from "../../config.js";
 
-const getAllBrands = () =>
-  axios.get("https://ecommerce.routemisr.com/api/v1/brands");
+// الماركات بقت من نفس مصدر المنتجات (dummyjson) بدل API تاني كان بيفشل
+const getAllBrands = async () => {
+  const res = await axios.get(
+    "https://dummyjson.com/products?limit=0&select=brand,thumbnail",
+    { timeout: API_TIMEOUT_MS }
+  );
+  const products = res.data.products || [];
+  const map = new Map();
+  products.forEach((pr) => {
+    const name = (pr.brand || "").trim();
+    if (!name) return;
+    if (!map.has(name)) {
+      map.set(name, {
+        _id: name.toLowerCase().replace(/\s+/g, "-"),
+        name,
+        image: pr.thumbnail,
+        count: 0,
+      });
+    }
+    map.get(name).count += 1;
+  });
+  return {
+    brands: [...map.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    productCount: products.length,
+  };
+};
 
 export default function Brands() {
   const { t } = useTranslation();
@@ -13,13 +38,14 @@ export default function Brands() {
   const [selected, setSelected] = useState(null);
   const navigate = useNavigate(); // ← أضف ده
 
-  const { isError, isLoading, data } = useQuery({
+  const { isError, isLoading, data, refetch } = useQuery({
     queryKey: ["allBrands"],
     queryFn: getAllBrands,
     staleTime: 1000 * 60 * 10,
   });
 
-  const brands = data?.data?.data || [];
+  const brands = data?.brands || [];
+  const productCount = data?.productCount || 0;
   const featured = brands.slice(0, 6);
   const filtered = brands.filter((b) =>
     b.name.toLowerCase().includes(search.toLowerCase())
@@ -27,8 +53,8 @@ export default function Brands() {
 
   const stats = [
     { num: brands.length + "+", label: t("brandsLabel") },
-    { num: "500+", label: t("productsLabel") },
-    { num: "24/7", label: t("supportLabel") },
+    { num: productCount || 0, label: t("productsLabel") },
+    { num: "2", label: t("languagesLabel") },
   ];
 
   if (isLoading) {
@@ -53,6 +79,12 @@ export default function Brands() {
         <span className="text-5xl mb-4">⚠️</span>
         <p className="text-red-500 dark:text-red-400 font-semibold text-lg">{t("failedToLoadBrands")}</p>
         <p className="text-gray-400 dark:text-gray-500 text-sm mt-1">{t("checkConnection")}</p>
+        <button
+          onClick={() => refetch()}
+          className="mt-5 px-6 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-medium transition"
+        >
+          {t("tryAgain")}
+        </button>
       </div>
     );
   }

@@ -66,6 +66,8 @@ export default function AuthContextProvider({ children }) {
             const email = userEmail.toLowerCase();
             if (kind === "orders") return `orders_${email}`;
             if (kind === "avatar") return `avatar_${email}`;
+            if (kind === "shipping") return `shipping_${email}`;
+            if (kind === "lastOrder") return `lastOrder_${email}`;
             if (kind === "cart") return "cartItems";
             if (kind === "wishlist") return "wishlistItems";
         }

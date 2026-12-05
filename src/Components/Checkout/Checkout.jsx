@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../../Context/CartContext.jsx"; // ← اضفنا ده
 import { useContext } from "react";
@@ -10,6 +10,9 @@ const Checkout = () => {
     const navigate = useNavigate();
     const { cartItems, removeFromCart, increaseQty, decreaseQty } = useCart(); // ← من الـ Context
     const { isAuthenticated, storageKey } = useContext(AuthContext);
+    // مفاتيح محفوظة لكل حساب: عنوان الشيبنج وآخر طلب
+    const shippingKey = storageKey("shipping") || "shippingInfo";
+    const lastOrderKey = storageKey("lastOrder") || "lastOrder";
     const [confirmedItems, setConfirmedItems] = useState([]);
     const [submitting, setSubmitting] = useState(false);
     const [success, setSuccess] = useState(false);
@@ -20,6 +23,33 @@ const Checkout = () => {
         fullName: "", email: "", address: "", city: "", country: "",
     });
     const [errors, setErrors] = useState({});
+
+    // ✅ العنوان المحفوظ بيتعبّى لوحده لما الحساب يبقى جاهز (ومش بيمسح أي حاجة مكتوبة)
+    useEffect(() => {
+        if (!isAuthenticated) return;
+        let saved = null;
+        try { saved = JSON.parse(localStorage.getItem(shippingKey) || "null"); } catch { saved = null; }
+        if (!saved || typeof saved !== "object") return;
+        setForm((prev) => {
+            const next = { ...prev };
+            ["fullName", "email", "address", "city", "country"].forEach((k) => {
+                if (!next[k] && saved[k]) next[k] = saved[k];
+            });
+            return next;
+        });
+    }, [isAuthenticated, shippingKey]);
+
+    // ✅ لو الصفحة اتعملها ريفريش بعد الطلب، التأكيد بيفضل ظاهر (والسلة فاضية)
+    useEffect(() => {
+        if (!isAuthenticated || success || cartItems.length > 0) return;
+        let saved = null;
+        try { saved = JSON.parse(localStorage.getItem(lastOrderKey) || "null"); } catch { saved = null; }
+        if (!saved || !Array.isArray(saved.items) || saved.items.length === 0) return;
+        setConfirmedItems(saved.items);
+        setConfirmedTotals({ subtotal: saved.subtotal, shipping: saved.shipping, total: saved.total });
+        if (saved.form) setForm((prev) => ({ ...prev, ...saved.form }));
+        setSuccess(true);
+    }, [isAuthenticated, success, cartItems.length, lastOrderKey]);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -60,22 +90,38 @@ const Checkout = () => {
             // Demo store: no real payment is processed and nothing leaves the browser.
             await new Promise((r) => setTimeout(r, 800));
 
-            // ← حفظ الطلب في localStorage لصفحة Profile
-            if (isAuthenticated) {
-                const ordersKey = storageKey("orders");
-                try {
+            // ← حفظ الطلب في localStorage لصفحة Profile + آخر طلب + عنوان الشيبنج
+            const placedOrder = {
+                id: Date.now(),
+                date: new Date().toISOString(),
+                items: cartItems,
+                subtotal,
+                shipping,
+                total,
+                form: { ...form },
+            };
+            try {
+                if (isAuthenticated) {
+                    const ordersKey = storageKey("orders");
                     const saved = localStorage.getItem(ordersKey);
                     const existingOrders = saved ? JSON.parse(saved) : [];
-                    const newOrder = {
-                        id: Date.now(),
-                        date: new Date().toISOString(),
-                        items: cartItems,
-                        total,
-                    };
-                    localStorage.setItem(ordersKey, JSON.stringify([newOrder, ...existingOrders]));
-                } catch {
-                    /* تجاهل لو فيه مشكلة في الحفظ */
+                    localStorage.setItem(ordersKey, JSON.stringify([
+                        { id: placedOrder.id, date: placedOrder.date, items: placedOrder.items, total },
+                        ...existingOrders,
+                    ]));
                 }
+                // آخر طلب: عشان شاشة التأكيد تفضل موجودة لو الصفحة اتعملها ريفريش
+                localStorage.setItem(lastOrderKey, JSON.stringify(placedOrder));
+                // عنوان الشيبنج: بيتعبّى لوحده في الطلب اللي بعده
+                localStorage.setItem(shippingKey, JSON.stringify({
+                    fullName: form.fullName,
+                    email: form.email,
+                    address: form.address,
+                    city: form.city,
+                    country: form.country,
+                }));
+            } catch {
+                /* تجاهل لو فيه مشكلة في الحفظ */
             }
 
             setConfirmedItems([...cartItems]); // ← احفظهم قبل المسح
@@ -169,7 +215,10 @@ const Checkout = () => {
                     </div>
                 </div>
 
-                <button onClick={() => navigate("/products")} className="w-full bg-green-500 hover:bg-green-600 text-white py-3 rounded-full font-medium transition">
+                <button onClick={() => {
+                    try { localStorage.removeItem(lastOrderKey); } catch { /* تجاهل */ }
+                    navigate("/products");
+                }} className="w-full bg-green-500 hover:bg-green-600 text-white py-3 rounded-full font-medium transition">
                     {t("continueShoppingBtn")}
                 </button>
             </div>

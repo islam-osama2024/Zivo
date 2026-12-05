@@ -97,8 +97,20 @@ const CONTENT = {
   },
 };
 
+// عنوان الصفحة بييجي من نفس مفتاح الترجمة اللي لينك الفوتر بيستخدمه
+const TITLE_KEY = {
+  about: "about",
+  features: "features",
+  works: "works",
+  career: "career",
+  support: "customerSupport",
+  delivery: "deliveryDetails",
+  terms: "termsConditions",
+  privacy: "privacyPolicyLink",
+};
+
 export default function InfoPage({ slug }) {
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   const lang = (i18n.language || "en").startsWith("ar") ? "ar" : "en";
   const page = CONTENT[slug]?.[lang] || CONTENT.about[lang];
   const back = lang === "ar" ? "رجوع للمتجر" : "Back to the store";
@@ -106,7 +118,7 @@ export default function InfoPage({ slug }) {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-12 px-4">
       <div className="max-w-3xl mx-auto bg-white dark:bg-gray-800 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700 p-8">
-        <h1 className="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-6">{page.title}</h1>
+        <h1 className="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-6">{t(TITLE_KEY[slug] || "about")}</h1>
         <div className="space-y-4">
           {page.blocks.map((p, i) => (
             <p key={i} className="text-sm leading-7 text-gray-600 dark:text-gray-300">{p}</p>

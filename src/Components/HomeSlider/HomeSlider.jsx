@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import Slider from "react-slick";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
@@ -10,26 +11,26 @@ import image3 from "../../assets/image/product-single-img-1.jpg";
 const slides = [
     {
         img: image1,
-        title: "Summer Sale",
-        subtitle: "Up to 50% Off on selected items",
-        badge: "LIMITED OFFER",
-        cta: "Shop Now",
+        title: "slide1Title",
+        subtitle: "slide1Subtitle",
+        badge: "slide1Badge",
+        cta: "slide1Cta",
         align: "left",
     },
     {
         img: image2,
-        title: "New Arrivals",
-        subtitle: "Check out our latest tech collection",
-        badge: "JUST IN",
-        cta: "Explore",
+        title: "slide2Title",
+        subtitle: "slide2Subtitle",
+        badge: "slide2Badge",
+        cta: "slide2Cta",
         align: "center",
     },
     {
         img: image3,
-        title: "Best Deals",
-        subtitle: "Limited time offers you can't miss",
-        badge: "HOT 🔥",
-        cta: "View Deals",
+        title: "slide3Title",
+        subtitle: "slide3Subtitle",
+        badge: "slide3Badge",
+        cta: "slide3Cta",
         align: "right",
     },
 ];
@@ -57,6 +58,7 @@ function NextArrow({ onClick }) {
 }
 
 export default function SimpleSlider() {
+    const { t } = useTranslation();
     const [current, setCurrent] = useState(0);
     const settings = {
         dots: false,
@@ -86,7 +88,7 @@ export default function SimpleSlider() {
                         {/* صورة الخلفية */}
                         <img
                             src={slide.img}
-                            alt={slide.title}
+                            alt={t(slide.title)}
                             className="w-full h-[36rem] object-cover"
                         />
 
@@ -97,22 +99,22 @@ export default function SimpleSlider() {
                         <div className={`absolute inset-0 flex flex-col justify-center gap-4 px-6 ${alignClass[slide.align]}`}>
                             {/* Badge */}
                             <span className="inline-block bg-green-500 text-white text-xs font-bold px-3 py-1 rounded-full tracking-widest w-fit">
-                                {slide.badge}
+                                {t(slide.badge)}
                             </span>
 
                             {/* Title */}
                             <h2 className="text-4xl md:text-6xl font-extrabold text-white leading-tight drop-shadow-lg">
-                                {slide.title}
+                                {t(slide.title)}
                             </h2>
 
                             {/* Subtitle */}
                             <p className="text-base md:text-xl text-white/80 max-w-sm drop-shadow">
-                                {slide.subtitle}
+                                {t(slide.subtitle)}
                             </p>
 
                             {/* CTA Button */}
                             <button className="mt-2 px-7 py-3 bg-green-500 hover:bg-green-400 text-white font-semibold rounded-full w-fit transition-all duration-200 hover:scale-105 shadow-lg text-sm">
-                                {slide.cta} →
+                                {t(slide.cta)} →
                             </button>
                         </div>
                     </div>

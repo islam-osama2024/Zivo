@@ -228,5 +228,17 @@
   "socialLinkWrongAccount": "You signed in with a different account, so GitHub was not linked. Use the Google account with this email to link it.",
   "failedToLoadProducts": "Failed to load products",
   "tryAgain": "Try again",
-  "languagesLabel": "Languages"
+  "languagesLabel": "Languages",
+  "slide1Badge": "LIMITED OFFER",
+  "slide1Title": "Summer Sale",
+  "slide1Subtitle": "Up to 50% Off on selected items",
+  "slide1Cta": "Shop Now",
+  "slide2Badge": "JUST IN",
+  "slide2Title": "New Arrivals",
+  "slide2Subtitle": "Check out our latest tech collection",
+  "slide2Cta": "Explore",
+  "slide3Badge": "HOT 🔥",
+  "slide3Title": "Best Deals",
+  "slide3Subtitle": "Limited time offers you can't miss",
+  "slide3Cta": "View Deals"
 }

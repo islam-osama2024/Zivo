@@ -142,7 +142,7 @@ const Checkout = () => {
                                     <p className="text-[11px] text-gray-400">{t("qty")} {item.quantity || 1}</p>
                                 </div>
                                 <span className="text-sm font-bold text-green-600 flex-shrink-0">
-                                    ${(item.price * (item.quantity || 1)).toFixed(2)}
+                                    ${((item.discountedPrice ?? item.price) * (item.quantity || 1)).toFixed(2)}
                                 </span>
                             </li>
                         ))}
@@ -318,7 +318,12 @@ const Checkout = () => {
                                             </div>
                                             <div className="flex-1 min-w-0">
                                                 <p className="text-xs font-medium text-gray-700 dark:text-gray-200 line-clamp-1">{item.title || item.name}</p>
-                                                <p className="text-xs text-gray-400">${item.price} {t("each")}</p>
+                                                <p className="text-xs text-gray-400">
+                                                    ${(item.discountedPrice ?? item.price).toFixed(2)} {t("each")}
+                                                    {item.discountedPrice < item.price && (
+                                                        <span className="line-through ms-1 text-gray-300 dark:text-gray-500">${item.price.toFixed(2)}</span>
+                                                    )}
+                                                </p>
                                                 <div className="flex items-center gap-1.5 mt-1">
                                                     <button onClick={() => decreaseQty(item.id)} className="w-5 h-5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-200 rounded-full text-xs flex items-center justify-center transition">−</button>
                                                     <span className="text-xs font-medium w-4 text-center dark:text-gray-200">{item.quantity || 1}</span>
@@ -326,7 +331,7 @@ const Checkout = () => {
                                                 </div>
                                             </div>
                                             <div className="text-right flex-shrink-0">
-                                                <p className="text-sm font-bold text-gray-800 dark:text-gray-100">${(item.price * (item.quantity || 1)).toFixed(2)}</p>
+                                                <p className="text-sm font-bold text-gray-800 dark:text-gray-100">${((item.discountedPrice ?? item.price) * (item.quantity || 1)).toFixed(2)}</p>
                                                 <button onClick={() => removeFromCart(item.id)} className="text-[10px] text-red-400 hover:text-red-600 transition">{t("remove")}</button>
                                             </div>
                                         </li>

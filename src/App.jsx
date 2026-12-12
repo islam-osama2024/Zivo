@@ -51,19 +51,19 @@ const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <ProtectedRoute><Suspense fallback={<PageLoader />}><Products /></Suspense></ProtectedRoute>,
+        element: <Suspense fallback={<PageLoader />}><Products /></Suspense>,
       },
       {
         path: "products",
-        element: <ProtectedRoute><Suspense fallback={<PageLoader />}><Products /></Suspense></ProtectedRoute>,
+        element: <Suspense fallback={<PageLoader />}><Products /></Suspense>,
       },
       {
         path: "categories",
-        element: <ProtectedRoute><Suspense fallback={<PageLoader />}><Categories /></Suspense></ProtectedRoute>,
+        element: <Suspense fallback={<PageLoader />}><Categories /></Suspense>,
       },
       {
         path: "brands",
-        element: <ProtectedRoute><Suspense fallback={<PageLoader />}><Brands /></Suspense></ProtectedRoute>,
+        element: <Suspense fallback={<PageLoader />}><Brands /></Suspense>,
       },
       {
         path: "checkout",
@@ -71,7 +71,7 @@ const router = createBrowserRouter([
       },
       {
         path: "cart",
-        element: <ProtectedRoute><Suspense fallback={<PageLoader />}><Cart /></Suspense></ProtectedRoute>,
+        element: <Suspense fallback={<PageLoader />}><Cart /></Suspense>,
       },
       {
         path: "wishlist",

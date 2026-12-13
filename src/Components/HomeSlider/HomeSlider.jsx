@@ -83,7 +83,9 @@ export default function SimpleSlider() {
     return (
         <div className="relative w-full h-full overflow-hidden" dir="ltr">
             <Slider {...settings}>
-                {slides.map((slide, index) => (
+                {slides.map((slide, index) => {
+                    const Title = index === 0 ? "h1" : "h2";
+                    return (
                     <div key={index} className="relative w-full h-[36rem] outline-none">
                         {/* صورة الخلفية */}
                         <img
@@ -103,9 +105,9 @@ export default function SimpleSlider() {
                             </span>
 
                             {/* Title */}
-                            <h2 className="text-4xl md:text-6xl font-extrabold text-white leading-tight drop-shadow-lg">
+                            <Title className="text-4xl md:text-6xl font-extrabold text-white leading-tight drop-shadow-lg">
                                 {t(slide.title)}
-                            </h2>
+                            </Title>
 
                             {/* Subtitle */}
                             <p className="text-base md:text-xl text-white/80 max-w-sm drop-shadow">
@@ -118,7 +120,8 @@ export default function SimpleSlider() {
                             </button>
                         </div>
                     </div>
-                ))}
+                    );
+                })}
             </Slider>
 
             {/* Dots مخصصة */}

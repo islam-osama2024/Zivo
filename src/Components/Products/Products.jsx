@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { API_TIMEOUT_MS } from "../../config.js";
-import { useSearchParams, useNavigate } from "react-router-dom"; // ← أضفنا دول
+import { API_TIMEOUT_MS, LOW_STOCK_THRESHOLD } from "../../config.js";
+import { useSearchParams, Link } from "react-router-dom";
 import axios from "axios";
 import { useTranslation } from "react-i18next";
 import SimpleSlider from "../HomeSlider/HomeSlider.jsx";
@@ -11,16 +11,6 @@ import { useWishlist } from "../../Context/WishlistContext.jsx";
 import { toast, Toaster } from "react-hot-toast";
 import image1 from "../../assets/image/clotes.avif";
 import image2 from "../../assets/image/ele.avif";
-
-// قيمة ثابتة بين 0 و1 لنفس المنتج ونفس الغرض
-function stableValue(id, salt) {
-  const key = `${id}-${salt}`;
-  let hash = 0;
-  for (let i = 0; i < key.length; i++) {
-    hash = (hash * 31 + key.charCodeAt(i)) | 0;
-  }
-  return Math.abs(hash % 1000) / 1000;
-}
 
 const fetchProducts = async ({ queryKey }) => {
   const [_key, { category, search, skip, limit, brand }] = queryKey; // ← أضفنا brand
@@ -46,42 +36,104 @@ const fetchProducts = async ({ queryKey }) => {
     );
   }
 
+  // التقييم والخصم والآراء والمخزون من DummyJSON زي ما هي، من غير توليد.
+  // السعر المخفّض محسوب من نسبة الخصم الحقيقية اللي جاية مع المنتج.
   return data.map((p) => {
-    // نفس المنتج بيطلع بنفس الخصم والتقييم كل مرة: القيم بقت محسوبة من الـ id
-    // بدل Math.random، فالسعر مايتغيرش لما الصفحة تتعاد أو ترجع من صفحة تانية
-    const hasDiscount = stableValue(p.id, "discount") > 0.5;
-    const discountPercentage = hasDiscount ? Math.floor(stableValue(p.id, "percent") * 26) + 5 : 0;
+    const discountPercentage = Number(p.discountPercentage) || 0;
     const discountedPrice =
-      discountPercentage > 0 && p.price ? (p.price * (100 - discountPercentage)) / 100 : p.price;
-    const isNew = stableValue(p.id, "new") > 0.7;
-    const isBestSeller = stableValue(p.id, "best") > 0.8;
-    const reviewsCount = Math.floor(stableValue(p.id, "reviews") * 5) + 1;
-    const reviews = Array.from({ length: reviewsCount }).map((_, i) => ({
-      rating: Math.floor(stableValue(p.id, `rating-${i}`) * 5) + 1,
-      comment: "Great product!",
-      reviewerName: `User${i + 1}`,
-      date: new Date().toISOString().split("T")[0],
-    }));
-    return { ...p, discountPercentage, discountedPrice, isNew, isBestSeller, reviews };
+      discountPercentage > 0 && p.price
+        ? (p.price * (100 - discountPercentage)) / 100
+        : p.price;
+    const stock = Number(p.stock);
+    return {
+      ...p,
+      discountPercentage,
+      discountedPrice,
+      rating: Number(p.rating) || 0,
+      reviews: Array.isArray(p.reviews) ? p.reviews : [],
+      stock: Number.isFinite(stock) ? stock : null,
+    };
   });
 };
 
 export default function ProductsPage() {
   const { t } = useTranslation();
-  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [searchParams, setSearchParams] = useSearchParams();
+  // الفئة وفلتر العروض بييجوا من الـ URL (من صفحة الأقسام أو السلايدر)
+  const rawCategory = searchParams.get("category") || "";
+  const categoryParam = /^[a-z0-9-]+$/i.test(rawCategory) ? rawCategory : "all";
+  const saleParam = searchParams.get("sale") === "1";
+  const [selectedCategory, setSelectedCategory] = useState(categoryParam);
   const [searchQuery, setSearchQuery] = useState("");
   const [skip, setSkip] = useState(0);
   const limit = 12;
   const [gridView, setGridView] = useState(true);
-  const [showSaleOnly, setShowSaleOnly] = useState(false);
+  const [showSaleOnly, setShowSaleOnly] = useState(saleParam);
   const [sortBy, setSortBy] = useState("default");
   const [modalProduct, setModalProduct] = useState(null);
 
-  const { addToCart } = useCart();
+  const { addToCart, authPending } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
-  const [searchParams] = useSearchParams(); // ← جديد
-  const navigate = useNavigate();           // ← جديد
-  const brandFilter = searchParams.get("brand") || ""; // ← جديد
+  const brandFilter = searchParams.get("brand") || "";
+
+  // مزامنة الفلتر مع الـ URL عند التنقل (رجوع/تقدم أو لينك خارجي)
+  useEffect(() => {
+    setSelectedCategory(categoryParam);
+    setSkip(0);
+  }, [categoryParam]);
+  useEffect(() => {
+    setShowSaleOnly(saleParam);
+  }, [saleParam]);
+
+  const updateParams = (changes) => {
+    const next = new URLSearchParams(searchParams);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value === null) next.delete(key);
+      else next.set(key, value);
+    }
+    setSearchParams(next);
+  };
+
+  const selectCategory = (cat) => {
+    setSelectedCategory(cat);
+    setSkip(0);
+    updateParams({ category: cat === "all" ? null : cat, brand: null });
+  };
+
+  const toggleSaleOnly = () => {
+    const next = !showSaleOnly;
+    setShowSaleOnly(next);
+    updateParams({ sale: next ? "1" : null });
+  };
+
+  // إضافة للسلة مع رسالة واضحة لو ما تمتش (مخزون/سقف/جلسة لسه بتتحقق)
+  const handleAddToCart = (product) => {
+    const result = addToCart(product);
+    if (result.ok) {
+      toast.success(t("addedToCartToast", { name: product.title }));
+    } else if (result.reason === "out-of-stock") {
+      toast.error(t("outOfStock"));
+    } else if (result.reason === "stock-limit") {
+      toast.error(t("stockLimitReached", { count: product.stock }));
+    } else if (result.reason === "max-quantity") {
+      toast.error(t("maxQuantityReached"));
+    } else {
+      toast.error(t("authPendingWait"));
+    }
+  };
+
+  const handleToggleWishlist = (product) => {
+    const result = toggleWishlist(product);
+    if (!result.ok) toast.error(t("authPendingWait"));
+  };
+
+  const stockLabel = (product) => {
+    if (product.stock === null || product.stock === undefined) return null;
+    if (product.stock <= 0) return { text: t("outOfStock"), className: "text-red-500 dark:text-red-400" };
+    if (product.stock <= LOW_STOCK_THRESHOLD)
+      return { text: t("onlyLeftCount", { count: product.stock }), className: "text-amber-600 dark:text-amber-400" };
+    return { text: t("inStockCount", { count: product.stock }), className: "text-emerald-600 dark:text-emerald-400" };
+  };
 
   const { data: products = [], isLoading, isError, error, isFetching, refetch } = useQuery({
     queryKey: ["products", { category: selectedCategory, search: searchQuery, skip, limit, brand: brandFilter }], // ← أضفنا brand
@@ -95,11 +147,7 @@ export default function ProductsPage() {
   else if (sortBy === "priceDesc")
     sortedProducts.sort((a, b) => (b.discountedPrice || b.price) - (a.discountedPrice || a.price));
   else if (sortBy === "rating")
-    sortedProducts.sort((a, b) => {
-      const avgA = a.reviews.reduce((sum, r) => sum + r.rating, 0) / (a.reviews.length || 1);
-      const avgB = b.reviews.reduce((sum, r) => sum + r.rating, 0) / (b.reviews.length || 1);
-      return avgB - avgA;
-    });
+    sortedProducts.sort((a, b) => (b.rating || 0) - (a.rating || 0));
 
   const displayedProducts = showSaleOnly
     ? sortedProducts.filter((p) => p.discountPercentage > 0)
@@ -139,22 +187,22 @@ export default function ProductsPage() {
             <SimpleSlider />
           </div>
           <div className="col-span-12 lg:col-span-3 h-[36rem] flex flex-col">
-            <div className="relative flex-1 overflow-hidden group">
+            <Link to="/products?category=womens-dresses" aria-label={t("fashion")} className="relative flex-1 overflow-hidden group block">
               <img src={image1} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" alt="Fashion" />
               <div className="absolute inset-0 bg-black/30 group-hover:bg-black/20 transition-all duration-300" />
               <div className="absolute bottom-3 left-3 text-white">
-                <p className="text-xs font-semibold tracking-widest text-green-300">{t("newBadge")}</p>
+                <p className="text-xs font-semibold tracking-widest text-green-300">{t("slide1Cta")}</p>
                 <p className="text-base font-bold">{t("fashion")}</p>
               </div>
-            </div>
-            <div className="relative flex-1 overflow-hidden group">
+            </Link>
+            <Link to="/products?category=laptops" aria-label={t("electronics")} className="relative flex-1 overflow-hidden group block">
               <img src={image2} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" alt="Electronics" />
               <div className="absolute inset-0 bg-black/30 group-hover:bg-black/20 transition-all duration-300" />
               <div className="absolute bottom-3 left-3 text-white">
-                <p className="text-xs font-semibold tracking-widest text-green-300">{t("hotBadge")}</p>
+                <p className="text-xs font-semibold tracking-widest text-green-300">{t("slide1Cta")}</p>
                 <p className="text-base font-bold">{t("electronics")}</p>
               </div>
-            </div>
+            </Link>
           </div>
         </div>
       </div>
@@ -169,7 +217,7 @@ export default function ProductsPage() {
               {brandFilter}
             </span>
             <button
-              onClick={() => navigate("/products")}
+              onClick={() => updateParams({ brand: null })}
               className="ml-auto text-xs text-gray-400 dark:text-gray-500 hover:text-red-500 dark:hover:text-red-400 transition flex items-center gap-1"
             >
               {t("clearFilter")}
@@ -212,7 +260,7 @@ export default function ProductsPage() {
           </div>
 
           <button
-            onClick={() => setShowSaleOnly(!showSaleOnly)}
+            onClick={toggleSaleOnly}
             className={`px-4 py-2.5 rounded-full text-sm font-medium border transition shadow-sm ${showSaleOnly ? "bg-red-500 text-white border-red-500" : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-red-300 hover:text-red-500"}`}
           >
             {t("saleOnly")}
@@ -222,7 +270,7 @@ export default function ProductsPage() {
         {!isLoading && (
           <p className="text-xs text-gray-400 dark:text-gray-500 mt-3">
             {t("productsFound", { count: displayedProducts.length })}
-            {selectedCategory !== "all" && <span> {t("inCategory")} <span className="text-green-600 dark:text-green-400 font-medium capitalize">{selectedCategory.replace(/-/g, " ")}</span></span>}
+            {selectedCategory !== "all" && <span> {t("inCategory")} <span className="text-green-600 dark:text-green-400 font-medium capitalize">{selectedCategory.replace(/-/g, " ")}</span> <button onClick={() => selectCategory("all")} className="text-gray-400 hover:text-red-500 transition">{t("clearFilter")}</button></span>}
             {brandFilter && <span> · {t("brandLabel")} <span className="text-emerald-600 dark:text-emerald-400 font-medium">{brandFilter}</span></span>}
           </p>
         )}
@@ -231,7 +279,7 @@ export default function ProductsPage() {
       {/* Categories */}
       <Categories
         selectedCategory={selectedCategory}
-        onSelectCategory={(cat) => { setSelectedCategory(cat); setSkip(0); }}
+        onSelectCategory={selectCategory}
       />
 
       {/* Products */}
@@ -259,7 +307,7 @@ export default function ProductsPage() {
             <p className="text-sm mt-1">{t("tryDifferentSearch")}</p>
             {brandFilter && (
               <button
-                onClick={() => navigate("/products")}
+                onClick={() => updateParams({ brand: null })}
                 className="mt-4 px-5 py-2 bg-emerald-500 text-white rounded-full text-sm font-medium hover:bg-emerald-600 transition"
               >
                 {t("clearBrandFilter")}
@@ -272,8 +320,10 @@ export default function ProductsPage() {
           {isLoading || isFetching
             ? renderSkeletons()
             : displayedProducts.map((product) => {
-              const avgRating = product.reviews.reduce((sum, r) => sum + r.rating, 0) / (product.reviews.length || 1);
               const inWishlist = isInWishlist(product.id);
+              const discountPercent = Math.round(product.discountPercentage);
+              const stock = stockLabel(product);
+              const outOfStock = product.stock !== null && product.stock <= 0;
 
               return gridView ? (
                 <div
@@ -282,13 +332,14 @@ export default function ProductsPage() {
                   className="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl overflow-hidden flex flex-col hover:shadow-xl transition-all duration-200 cursor-pointer group hover:-translate-y-1 relative"
                 >
                   <div className="absolute top-2 left-2 flex flex-col gap-1 z-10">
-                    {product.discountPercentage > 0 && <span className="bg-red-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">{t("percentOff", { percent: product.discountPercentage })}</span>}
-                    {product.isNew && <span className="bg-green-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">{t("newBadge")}</span>}
-                    {product.isBestSeller && <span className="bg-amber-400 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">{t("bestBadge")}</span>}
+                    {discountPercent > 0 && <span className="bg-red-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">{t("percentOff", { percent: discountPercent })}</span>}
+                    {outOfStock && <span className="bg-gray-700 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">{t("outOfStock")}</span>}
                   </div>
                   <button
-                    className={`absolute top-2 right-2 z-10 text-lg transition ${inWishlist ? "text-red-500" : "text-gray-300 dark:text-gray-600 hover:text-red-400"}`}
-                    onClick={(e) => { e.stopPropagation(); toggleWishlist(product); }}
+                    disabled={authPending}
+                    aria-label={t("wishlist")}
+                    className={`absolute top-2 right-2 z-10 text-lg transition disabled:opacity-40 ${inWishlist ? "text-red-500" : "text-gray-300 dark:text-gray-600 hover:text-red-400"}`}
+                    onClick={(e) => { e.stopPropagation(); handleToggleWishlist(product); }}
                   >
                     {inWishlist ? "♥" : "♡"}
                   </button>
@@ -301,10 +352,11 @@ export default function ProductsPage() {
                     {product.brand && (
                       <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold mb-1">{product.brand}</span>
                     )}
-                    <div className="flex items-center gap-0.5 mb-2">
-                      {renderStars(avgRating)}
-                      <span className="text-[10px] text-gray-400 dark:text-gray-500 ml-1">({product.reviews.length})</span>
+                    <div className="flex items-center gap-0.5 mb-1">
+                      {renderStars(product.rating)}
+                      <span className="text-[10px] text-gray-400 dark:text-gray-500 ml-1">{product.rating.toFixed(1)} ({product.reviews.length})</span>
                     </div>
+                    {stock && <p className={`text-[10px] font-medium mb-2 ${stock.className}`}>{stock.text}</p>}
                     <div className="flex items-center gap-1 mb-3">
                       {product.discountPercentage > 0 ? (
                         <>
@@ -316,10 +368,11 @@ export default function ProductsPage() {
                       )}
                     </div>
                     <button
-                      className="mt-auto w-full bg-green-500 hover:bg-green-600 text-white py-1.5 text-xs rounded-full font-medium transition"
-                      onClick={(e) => { e.stopPropagation(); addToCart(product); toast.success(t("addedToCartToast", { name: product.title })); }}
+                      disabled={outOfStock || authPending}
+                      className="mt-auto w-full bg-green-500 hover:bg-green-600 disabled:bg-gray-300 dark:disabled:bg-gray-600 disabled:cursor-not-allowed text-white py-1.5 text-xs rounded-full font-medium transition"
+                      onClick={(e) => { e.stopPropagation(); handleAddToCart(product); }}
                     >
-                      {t("addToCartBtn")}
+                      {outOfStock ? t("outOfStock") : t("addToCartBtn")}
                     </button>
                   </div>
                 </div>
@@ -334,16 +387,16 @@ export default function ProductsPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex gap-1 mb-1 flex-wrap">
-                      {product.discountPercentage > 0 && <span className="bg-red-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">{t("percentOff", { percent: product.discountPercentage })}</span>}
-                      {product.isNew && <span className="bg-green-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">{t("newBadge")}</span>}
-                      {product.isBestSeller && <span className="bg-amber-400 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">{t("bestBadge")}</span>}
+                      {discountPercent > 0 && <span className="bg-red-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">{t("percentOff", { percent: discountPercent })}</span>}
+                      {outOfStock && <span className="bg-gray-700 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">{t("outOfStock")}</span>}
                     </div>
                     <h3 className="font-medium text-sm text-gray-800 dark:text-gray-100 line-clamp-1">{product.title}</h3>
                     {product.brand && <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">{product.brand}</span>}
                     <p className="text-xs text-gray-400 dark:text-gray-500 line-clamp-1 mt-0.5">{product.description}</p>
                     <div className="flex items-center gap-0.5 mt-1">
-                      {renderStars(avgRating)}
-                      <span className="text-[10px] text-gray-400 dark:text-gray-500 ml-1">({product.reviews.length})</span>
+                      {renderStars(product.rating)}
+                      <span className="text-[10px] text-gray-400 dark:text-gray-500 ml-1">{product.rating.toFixed(1)} ({product.reviews.length})</span>
+                      {stock && <span className={`text-[10px] font-medium ml-2 ${stock.className}`}>{stock.text}</span>}
                     </div>
                   </div>
                   <div className="flex flex-col items-end gap-2 flex-shrink-0">
@@ -356,10 +409,11 @@ export default function ProductsPage() {
                       <span className="font-bold text-base text-gray-800 dark:text-gray-100">${product.price}</span>
                     )}
                     <button
-                      className="bg-green-500 hover:bg-green-600 text-white px-4 py-1.5 text-xs rounded-full font-medium transition whitespace-nowrap"
-                      onClick={(e) => { e.stopPropagation(); addToCart(product); toast.success(t("addedToCartToast", { name: product.title })); }}
+                      disabled={outOfStock || authPending}
+                      className="bg-green-500 hover:bg-green-600 disabled:bg-gray-300 dark:disabled:bg-gray-600 disabled:cursor-not-allowed text-white px-4 py-1.5 text-xs rounded-full font-medium transition whitespace-nowrap"
+                      onClick={(e) => { e.stopPropagation(); handleAddToCart(product); }}
                     >
-                      {t("addToCartBtn")}
+                      {outOfStock ? t("outOfStock") : t("addToCartBtn")}
                     </button>
                   </div>
                 </div>
@@ -389,7 +443,7 @@ export default function ProductsPage() {
               </div>
               <button onClick={() => setModalProduct(null)} className="absolute top-3 right-3 w-8 h-8 bg-white dark:bg-gray-700 rounded-full flex items-center justify-center shadow text-gray-500 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white text-lg font-bold">✕</button>
               {modalProduct.discountPercentage > 0 && (
-                <span className="absolute top-3 left-3 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-full">{t("percentOff", { percent: modalProduct.discountPercentage })}</span>
+                <span className="absolute top-3 left-3 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-full">{t("percentOff", { percent: Math.round(modalProduct.discountPercentage) })}</span>
               )}
             </div>
             <div className="p-5">
@@ -398,13 +452,20 @@ export default function ProductsPage() {
                 <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-50 dark:bg-emerald-900/30 px-2 py-0.5 rounded-full">{modalProduct.brand}</span>
               )}
               <h2 className="text-lg font-bold text-gray-800 dark:text-gray-100 mt-2">{modalProduct.title}</h2>
+              <div className="flex items-center gap-1 mt-2">
+                {renderStars(modalProduct.rating)}
+                <span className="text-xs text-gray-400 dark:text-gray-500">{modalProduct.rating.toFixed(1)} ({modalProduct.reviews.length})</span>
+                {stockLabel(modalProduct) && (
+                  <span className={`text-xs font-medium ml-2 ${stockLabel(modalProduct).className}`}>{stockLabel(modalProduct).text}</span>
+                )}
+              </div>
               <p className="text-gray-500 dark:text-gray-400 text-sm mt-2 leading-relaxed">{modalProduct.description}</p>
               <div className="flex items-center gap-3 mt-4">
                 {modalProduct.discountPercentage > 0 ? (
                   <>
                     <span className="line-through text-gray-300 dark:text-gray-600 text-sm">${modalProduct.price}</span>
                     <span className="text-red-500 dark:text-red-400 font-bold text-2xl">${modalProduct.discountedPrice.toFixed(2)}</span>
-                    <span className="bg-red-100 dark:bg-red-900/30 text-red-500 dark:text-red-400 text-xs font-bold px-2 py-0.5 rounded-full">{t("saveBadge", { percent: modalProduct.discountPercentage })}</span>
+                    <span className="bg-red-100 dark:bg-red-900/30 text-red-500 dark:text-red-400 text-xs font-bold px-2 py-0.5 rounded-full">{t("saveBadge", { percent: Math.round(modalProduct.discountPercentage) })}</span>
                   </>
                 ) : (
                   <span className="text-gray-800 dark:text-gray-100 font-bold text-2xl">${modalProduct.price}</span>
@@ -418,7 +479,7 @@ export default function ProductsPage() {
                       <div key={i} className="bg-gray-50 dark:bg-gray-700 rounded-xl p-3">
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-xs font-medium text-gray-700 dark:text-gray-200">{r.reviewerName}</span>
-                          <span className="text-xs text-gray-400 dark:text-gray-500">{r.date}</span>
+                          <span className="text-xs text-gray-400 dark:text-gray-500">{String(r.date || "").slice(0, 10)}</span>
                         </div>
                         <div className="flex gap-0.5 mb-1">{renderStars(r.rating)}</div>
                         <p className="text-xs text-gray-500 dark:text-gray-400">{r.comment}</p>
@@ -428,10 +489,11 @@ export default function ProductsPage() {
                 </div>
               )}
               <button
-                className="mt-5 w-full bg-green-500 hover:bg-green-600 text-white py-3 rounded-full font-medium transition text-sm"
-                onClick={() => { addToCart(modalProduct); toast.success(t("addedToCartToast", { name: modalProduct.title })); }}
+                disabled={(modalProduct.stock !== null && modalProduct.stock <= 0) || authPending}
+                className="mt-5 w-full bg-green-500 hover:bg-green-600 disabled:bg-gray-300 dark:disabled:bg-gray-600 disabled:cursor-not-allowed text-white py-3 rounded-full font-medium transition text-sm"
+                onClick={() => handleAddToCart(modalProduct)}
               >
-                {t("addToCartBtn")}
+                {modalProduct.stock !== null && modalProduct.stock <= 0 ? t("outOfStock") : t("addToCartBtn")}
               </button>
             </div>
           </div>

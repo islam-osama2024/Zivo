@@ -7,12 +7,12 @@ const CONTENT = {
     ar: { title: "من نحن", blocks: [
       "زيفو متجر تجريبي (ديمو) اتعمل كمشروع واجهات أمامية للعرض في البورتفوليو.",
       "المنتجات والأسعار بتيجي من واجهة برمجة تجريبية عامة (dummyjson)، ومفيش بيع حقيقي ولا دفع حقيقي.",
-      "السلة والمفضلة والطلبات بتتحفظ في المتصفح على جهازك انت بس، ومش بتوصل لأي سيرفر.",
+      "السلة والمفضلة والطلبات التجريبية بتتحفظ في المتصفح على جهازك انت بس. تسجيل الدخول بالإيميل بيروح لواجهة تدريبية عامة، والدخول الاجتماعي عبر Firebase لو مفعّل.",
     ]},
     en: { title: "About", blocks: [
       "Zivo is a demo storefront built as a front-end portfolio project.",
       "Products and prices come from a public demo API (dummyjson). There are no real sales and no real payments.",
-      "Cart, wishlist and orders are saved only in your browser on this device; nothing is sent to a server.",
+      "Cart, wishlist and demo orders are saved only in your browser on this device. Email sign-in goes to a public training API, and social sign-in uses Firebase when configured.",
     ]},
   },
   features: {
@@ -85,14 +85,16 @@ const CONTENT = {
   },
   privacy: {
     ar: { title: "سياسة الخصوصية", blocks: [
-      "مفيش حسابات على سيرفر ومفيش تتبع أو تحليلات. اللي بيتحفظ في المتصفح: السلة، المفضلة، الطلبات، الوضع الليلي، اللغة، وبريد الدخول التجريبي.",
-      "الطلبات الوحيدة على الشبكة هي طلبات المنتجات والماركات من الواجهة التجريبية العامة.",
-      "لو مسحت بيانات المتصفح، البيانات دي بتتمسح معاها.",
+      "زيفو ديمو ومفيش فيه تتبع أو تحليلات. اللي بيتحفظ في المتصفح على جهازك: السلة والمفضلة (للضيف أو لكل حساب لوحده)، الطلبات التجريبية، عنوان الشحن، الوضع الليلي، اللغة، وبريد الدخول. إيميل النشرة البريدية بيتحفظ في المتصفح بس ومفيش نشرة بتتبعت فعلًا.",
+      "طلبات الشبكة: المنتجات والأقسام والماركات من واجهة DummyJSON العامة. إنشاء الحساب والدخول بالإيميل وكلمة السر بيروحوا لواجهة تدريبية عامة (Route)، والدخول الاجتماعي بيتم عبر Firebase لو مفعّل في النسخة دي.",
+      "إتمام الطلب تجريبي: مفيش دفع حقيقي ومفيش بيانات بطاقة بتتجمع، والطلب بيتحفظ في متصفحك بس ومش بيتبعت لأي سيرفر.",
+      "لو مسحت بيانات المتصفح، البيانات المحلية دي بتتمسح معاها. حساب الإيميل أو الحساب الاجتماعي نفسه بيضل عند مقدم الخدمة بتاعه.",
     ]},
     en: { title: "Privacy Policy", blocks: [
-      "There are no server-side accounts, no tracking and no analytics. Stored in your browser: cart, wishlist, orders, theme, language, and the demo login email.",
-      "The only network requests are for products and brands from the public demo API.",
-      "Clearing your browser data removes all of it.",
+      "Zivo is a demo with no tracking or analytics. Stored in your browser on this device: cart and wishlist (per guest or per account), demo orders, shipping address, theme, language, and your login email. The newsletter email is saved only in this browser; no newsletter is actually sent.",
+      "Network requests: products, categories and brands come from the public DummyJSON API. Email registration and sign-in send your email and password to a public training API (Route), and social sign-in runs through Firebase when configured in this deployment.",
+      "Checkout is a demo: no real payment is processed, no card details are collected, and the order is saved only in your browser, never sent to a server.",
+      "Clearing your browser data removes the local data. The email or social account itself remains with its provider.",
     ]},
   },
 };

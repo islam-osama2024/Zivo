@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AuthContext } from "../../Context/AuthContext";
 import {
-  FaFacebookF, FaLinkedinIn, FaWhatsapp, FaGoogle, FaInstagram,
+  FaFacebookF, FaLinkedinIn, FaWhatsapp, FaGoogle, FaInstagram, FaTelegramPlane,
   FaCcVisa, FaCcMastercard, FaCcPaypal, FaCcAmex, FaApplePay,
 } from "react-icons/fa";
 import { FiArrowUp } from "react-icons/fi";
@@ -17,14 +17,20 @@ const CONTACT = {
 // ── أيقونات السوشيال ──────────────────────────────────────────
 const socials = [
   { label: "Facebook", icon: FaFacebookF, href: "https://web.facebook.com/eslam.osama.3532/", className: "bg-blue-600", rotate: "hover:rotate-3" },
-  { label: "LinkedIn", icon: FaLinkedinIn, href: "https://www.linkedin.com/in/eslam-osama-0119242a6/", className: "bg-blue-700", rotate: "hover:-rotate-3" },
+  { label: "LinkedIn", icon: FaLinkedinIn, href: "https://www.linkedin.com/in/eslam-o-0119242a6", className: "bg-blue-700", rotate: "hover:-rotate-3" },
   { label: "WhatsApp", icon: FaWhatsapp, href: `https://wa.me/${CONTACT.whatsapp}`, className: "bg-green-500", rotate: "hover:rotate-3" },
   { label: "Gmail", icon: FaGoogle, href: `mailto:${CONTACT.email}`, className: "bg-red-500", rotate: "hover:-rotate-3" },
   {
     label: "Instagram", icon: FaInstagram,
-    href: "https://www.instagram.com/eslam.osama.3532/",
+    href: "https://www.instagram.com/eslamosama_11/",
     className: "bg-gradient-to-tr from-pink-500 via-red-500 to-yellow-400",
     rotate: "hover:rotate-6",
+  },
+  {
+    label: "Telegram", icon: FaTelegramPlane,
+    href: "https://t.me/Eslamosama96",
+    className: "bg-sky-500",
+    rotate: "hover:-rotate-6",
   },
 ];
 
@@ -84,7 +90,7 @@ function FooterLinkList({ title, links, visible, delay = 0 }) {
 // ── المكوّن الرئيسي ───────────────────────────────────────────
 export default function Footer() {
   const { t } = useTranslation();
-  const { userEmail } = useContext(AuthContext);
+  const { activeEmail } = useContext(AuthContext);
 
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
@@ -100,8 +106,8 @@ export default function Footer() {
     }
   });
 
-  const subscribed = userEmail
-    ? subscribedEmails.has(userEmail.toLowerCase())
+  const subscribed = activeEmail
+    ? subscribedEmails.has(activeEmail.toLowerCase())
     : false;
 
   const [footerRef, footerVisible] = useInView();
@@ -227,11 +233,12 @@ export default function Footer() {
               <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider">
                 {t("subscribeNewsletter")}
               </h3>
+              <p className="mt-2 text-xs text-gray-500">{t("newsletterDemoNote")}</p>
 
               {subscribed ? (
                 <div className="mt-6">
                   <p className="text-emerald-400 font-medium">✅ {t("subscribedSuccess")}</p>
-                  <p className="text-gray-500 text-xs mt-1">{userEmail}</p>
+                  <p className="text-gray-500 text-xs mt-1">{activeEmail}</p>
                 </div>
               ) : (
                 <form onSubmit={handleSubscribe} className="mt-6 flex flex-col gap-3" noValidate>

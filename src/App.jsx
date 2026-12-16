@@ -1,7 +1,5 @@
 import { Suspense, lazy } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import AuthContextProvider from "./Context/AuthContext";
 import Layout from "./Components/Layout/Layout";
 import ProtectedRoute from "./Components/ProtectedRoute/ProtectedRoute";
 
@@ -18,7 +16,6 @@ const Login = lazy(() => import("./Components/Login/Login"));
 const Notfound = lazy(() => import("./Components/Notfound/Notfound"));
 const InfoPage = lazy(() => import("./Components/Info/InfoPage.jsx"));
 
-const queryClient = new QueryClient();
 
 const PageLoader = () => (
   <div className="min-h-[60vh] flex items-center justify-center">
@@ -75,7 +72,8 @@ const router = createBrowserRouter([
       },
       {
         path: "wishlist",
-        element: <ProtectedRoute><Suspense fallback={<PageLoader />}><Wishlist /></Suspense></ProtectedRoute>,
+        // المفضلة مفتوحة للضيف زي السلة، وبتتدمج في حسابه عند الدخول
+        element: <Suspense fallback={<PageLoader />}><Wishlist /></Suspense>,
       },
       {
         path: "profile",
@@ -89,12 +87,7 @@ const router = createBrowserRouter([
   },
 ]);
 
+// الـ Providers كلها نسخة واحدة في main.jsx — هنا الراوتر بس
 export default function App() {
-  return (
-    <AuthContextProvider>
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </AuthContextProvider>
-  );
+  return <RouterProvider router={router} />;
 }

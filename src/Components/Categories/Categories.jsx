@@ -124,9 +124,20 @@ export default function Categories({ selectedCategory, onSelectCategory }) {
         {filtered.map(({ slug, image }) => (
           <div
             key={slug}
+            role="button"
+            tabIndex={0}
+            aria-label={formatName(slug)}
             onClick={() => {
-              onSelectCategory(slug);
-              navigate(`/products?category=${slug}`);
+              // جوه صفحة المنتجات: الأب بيحدّث الفلتر والـ URL.
+              // صفحة مستقلة (/categories): مفيش callback، فنروح للمنتجات بالفئة.
+              if (onSelectCategory) onSelectCategory(slug);
+              else navigate(`/products?category=${encodeURIComponent(slug)}`);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                e.currentTarget.click();
+              }
             }}
             className={`group cursor-pointer border rounded-xl overflow-hidden text-center transition-all duration-200 hover:shadow-xl hover:-translate-y-1 ${selectedCategory === slug
               ? "ring-2 ring-green-500 border-green-400 dark:border-green-500"

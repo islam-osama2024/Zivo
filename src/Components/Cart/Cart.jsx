@@ -2,7 +2,7 @@ import React from "react";
 import { useCart } from "../../Context/CartContext";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { SHIPPING_FLAT, FREE_SHIPPING_OVER } from "../../config.js";
+import { SHIPPING_FLAT, FREE_SHIPPING_OVER, MAX_QUANTITY_PER_ITEM } from "../../config.js";
 
 export default function Cart() {
   const { t } = useTranslation();
@@ -52,6 +52,10 @@ export default function Cart() {
           <div className="lg:col-span-2 space-y-4">
             {cartItems.map((item) => {
               const itemPrice = item.discountedPrice ?? item.price;
+              const stockCap = Number.isFinite(Number(item.stock))
+                ? Math.min(MAX_QUANTITY_PER_ITEM, Math.max(0, Math.floor(Number(item.stock))))
+                : MAX_QUANTITY_PER_ITEM;
+              const atCap = item.quantity >= stockCap;
               const itemTotal = itemPrice * item.quantity;
               const hasDiscount = item.discountedPrice && item.discountedPrice < item.price;
 
@@ -95,8 +99,17 @@ export default function Cart() {
                       <span className="text-sm font-semibold w-6 text-center dark:text-gray-100">{item.quantity}</span>
                       <button
                         onClick={() => increaseQty(item.id)}
-                        className="w-7 h-7 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-full flex items-center justify-center text-sm font-bold dark:text-gray-100 transition"
+                        disabled={atCap}
+                        aria-label="+"
+                        className="w-7 h-7 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-40 disabled:cursor-not-allowed rounded-full flex items-center justify-center text-sm font-bold dark:text-gray-100 transition"
                       >+</button>
+                      {atCap && (
+                        <span className="text-[11px] text-amber-600 dark:text-amber-400">
+                          {stockCap < MAX_QUANTITY_PER_ITEM
+                            ? t("stockLimitReached", { count: stockCap })
+                            : t("maxQuantityReached")}
+                        </span>
+                      )}
                     </div>
                   </div>
 

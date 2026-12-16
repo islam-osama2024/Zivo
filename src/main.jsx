@@ -11,12 +11,13 @@ import { CartProvider } from "./Context/CartContext";
 import { WishlistProvider } from "./Context/WishlistContext";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-// ✅ Create Query Client with options
+// نسخة واحدة من كل Provider هنا بس: Auth بره، وCart/Wishlist جواه
+// عشان يقرأوا نفس جلسة الدخول اللي باقي الصفحات شايفاها
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 60000, // 1 minute
-      cacheTime: 300000, // 5 minutes
+      gcTime: 300000, // 5 minutes
       refetchOnWindowFocus: false,
     },
   },

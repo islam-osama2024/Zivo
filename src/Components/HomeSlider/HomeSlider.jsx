@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import Slider from "react-slick";
 import "slick-carousel/slick/slick.css";
@@ -15,6 +16,7 @@ const slides = [
         subtitle: "slide1Subtitle",
         badge: "slide1Badge",
         cta: "slide1Cta",
+        to: "/products?sale=1",
         align: "left",
     },
     {
@@ -23,6 +25,7 @@ const slides = [
         subtitle: "slide2Subtitle",
         badge: "slide2Badge",
         cta: "slide2Cta",
+        to: "/products?category=smartphones",
         align: "center",
     },
     {
@@ -31,6 +34,7 @@ const slides = [
         subtitle: "slide3Subtitle",
         badge: "slide3Badge",
         cta: "slide3Cta",
+        to: "/products?sale=1",
         align: "right",
     },
 ];
@@ -60,6 +64,7 @@ function NextArrow({ onClick }) {
 export default function SimpleSlider() {
     const { t } = useTranslation();
     const [current, setCurrent] = useState(0);
+    const sliderRef = useRef(null);
     const settings = {
         dots: false,
         infinite: true,
@@ -82,7 +87,7 @@ export default function SimpleSlider() {
 
     return (
         <div className="relative w-full h-full overflow-hidden" dir="ltr">
-            <Slider {...settings}>
+            <Slider ref={sliderRef} {...settings}>
                 {slides.map((slide, index) => {
                     const Title = index === 0 ? "h1" : "h2";
                     return (
@@ -115,9 +120,12 @@ export default function SimpleSlider() {
                             </p>
 
                             {/* CTA Button */}
-                            <button className="mt-2 px-7 py-3 bg-green-500 hover:bg-green-400 text-white font-semibold rounded-full w-fit transition-all duration-200 hover:scale-105 shadow-lg text-sm">
+                            <Link
+                                to={slide.to}
+                                className="mt-2 px-7 py-3 bg-green-500 hover:bg-green-400 text-white font-semibold rounded-full w-fit transition-all duration-200 hover:scale-105 shadow-lg text-sm"
+                            >
                                 {t(slide.cta)} →
-                            </button>
+                            </Link>
                         </div>
                     </div>
                     );
@@ -127,11 +135,15 @@ export default function SimpleSlider() {
             {/* Dots مخصصة */}
             <div className="absolute bottom-5 left-1/2 -translate-x-1/2 flex gap-2 z-20">
                 {slides.map((_, i) => (
-                    <div
+                    <button
                         key={i}
-                        className={`transition-all duration-300 rounded-full ${i === current
-                                ? "w-6 h-2 bg-green-400"
-                                : "w-2 h-2 bg-white/50 hover:bg-white/80"
+                        type="button"
+                        aria-label={t("goToSlide", { number: i + 1 })}
+                        aria-current={i === current}
+                        onClick={() => sliderRef.current?.slickGoTo(i)}
+                        className={`transition-all duration-300 rounded-full h-2 ${i === current
+                                ? "w-6 bg-green-400"
+                                : "w-2 bg-white/50 hover:bg-white/80"
                             }`}
                     />
                 ))}

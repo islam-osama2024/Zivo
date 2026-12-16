@@ -4,17 +4,28 @@ import { useCart } from "../../Context/CartContext";
 import { useNavigate } from "react-router-dom";
 import { FaHeart, FaShoppingCart } from "react-icons/fa";
 import { useTranslation } from "react-i18next";
+import { toast, Toaster } from "react-hot-toast";
 
 export default function Wishlist() {
     const { t } = useTranslation();
     const { wishlistItems, removeFromWishlist } = useWishlist();
-    const { addToCart } = useCart();
+    const { addToCart, authPending } = useCart();
+
+    const handleAddToCart = (item) => {
+        const result = addToCart(item);
+        if (result.ok) toast.success(t("addedToCartToast", { name: item.title }));
+        else if (result.reason === "out-of-stock") toast.error(t("outOfStock"));
+        else if (result.reason === "stock-limit") toast.error(t("stockLimitReached", { count: item.stock }));
+        else if (result.reason === "max-quantity") toast.error(t("maxQuantityReached"));
+        else toast.error(t("authPendingWait"));
+    };
     const navigate = useNavigate();
 
     /* ── Empty ── */
     if (wishlistItems.length === 0) {
         return (
             <div className="min-h-[70vh] flex flex-col items-center justify-center text-center px-4">
+                <Toaster position="top-right" reverseOrder={false} />
                 <div className="w-32 h-32 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-6">
                     <span className="text-6xl">💔</span>
                 </div>
@@ -34,6 +45,7 @@ export default function Wishlist() {
 
     return (
         <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4">
+            <Toaster position="top-right" reverseOrder={false} />
             <div className="max-w-6xl mx-auto">
 
                 {/* Header */}
@@ -79,11 +91,14 @@ export default function Wishlist() {
                                     ${(item.discountedPrice ?? item.price).toFixed(2)}
                                 </span>
                                 <button
-                                    onClick={() => addToCart(item)}
-                                    className="flex items-center gap-1.5 px-3 py-1.5 bg-green-500 hover:bg-green-600 text-white rounded-full text-xs font-medium transition"
+                                    onClick={() => handleAddToCart(item)}
+                                    disabled={authPending || (item.stock !== null && item.stock !== undefined && item.stock <= 0)}
+                                    className="flex items-center gap-1.5 px-3 py-1.5 bg-green-500 hover:bg-green-600 disabled:bg-gray-300 dark:disabled:bg-gray-600 disabled:cursor-not-allowed text-white rounded-full text-xs font-medium transition"
                                 >
                                     <FaShoppingCart className="text-xs" />
-                                    {t("addToCartBtn")}
+                                    {item.stock !== null && item.stock !== undefined && item.stock <= 0
+                                        ? t("outOfStock")
+                                        : t("addToCartBtn")}
                                 </button>
                             </div>
                         </div>

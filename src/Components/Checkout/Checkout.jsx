@@ -5,6 +5,7 @@ import { useContext } from "react";
 import { AuthContext } from "../../Context/AuthContext.jsx";
 import { useTranslation } from "react-i18next";
 import { SHIPPING_FLAT, FREE_SHIPPING_OVER } from "../../config.js";
+import { quantityCap } from "../../Context/guestStorage";
 
 const Checkout = () => {
     const { t } = useTranslation();
@@ -377,7 +378,7 @@ const Checkout = () => {
                                                 <div className="flex items-center gap-1.5 mt-1">
                                                     <button onClick={() => decreaseQty(item.id)} className="w-5 h-5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-200 rounded-full text-xs flex items-center justify-center transition">−</button>
                                                     <span className="text-xs font-medium w-4 text-center dark:text-gray-200">{item.quantity || 1}</span>
-                                                    <button onClick={() => increaseQty(item.id)} className="w-5 h-5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-200 rounded-full text-xs flex items-center justify-center transition">+</button>
+                                                    <button onClick={() => increaseQty(item.id)} disabled={(item.quantity || 1) >= quantityCap(item)} aria-label="+" className="w-5 h-5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed rounded-full text-xs flex items-center justify-center transition">+</button>
                                                 </div>
                                             </div>
                                             <div className="text-right flex-shrink-0">

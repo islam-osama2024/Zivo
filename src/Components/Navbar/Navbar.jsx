@@ -58,9 +58,8 @@ export default function Navbar() {
                         <ZivoLogo white />
                     </Link>
 
-                    {/* روابط Desktop */}
-                    {isAuthenticated && (
-                        <ul className="hidden md:flex items-center gap-1">
+                    {/* روابط Desktop — ظاهرة للضيف كمان */}
+                    <ul className="hidden md:flex items-center gap-1">
                             {navLinks.map(({ key, to }) => (
                                 <li key={to}>
                                     <NavLink
@@ -76,8 +75,7 @@ export default function Navbar() {
                                     </NavLink>
                                 </li>
                             ))}
-                        </ul>
-                    )}
+                    </ul>
 
                     {/* الجانب الأيمن */}
                     <div className="flex items-center gap-3">
@@ -100,9 +98,8 @@ export default function Navbar() {
                             {darkMode ? <FiSun className="text-base" /> : <FiMoon className="text-base" />}
                         </button>
 
-                        {/* Cart */}
-                        {isAuthenticated && (
-                            <Link
+                        {/* Cart — سلة الضيف ظاهرة وبتتدمج عند الدخول */}
+                        <Link
                                 to="/cart"
                                 className="relative w-9 h-9 flex items-center justify-center rounded-full bg-white/20 dark:bg-gray-700 text-white hover:bg-white/30 dark:hover:bg-gray-600 hover:scale-110 transition-all duration-200"
                                 aria-label="Cart"
@@ -113,8 +110,7 @@ export default function Navbar() {
                                         {cartItems.length > 9 ? "9+" : cartItems.length}
                                     </span>
                                 )}
-                            </Link>
-                        )}
+                        </Link>
                         {/* Profile */}
                         {isAuthenticated && (
                             <Link
@@ -166,8 +162,7 @@ export default function Navbar() {
 
                 {/* Mobile Menu */}
                 <div className={`md:hidden overflow-hidden transition-all duration-300 ${menuOpen ? "max-h-96 pb-4" : "max-h-0"}`}>
-                    {isAuthenticated && (
-                        <ul className="flex flex-col gap-1 pt-2">
+                    <ul className="flex flex-col gap-1 pt-2">
                             {navLinks.map(({ key, to }) => (
                                 <li key={to}>
                                     <NavLink
@@ -185,7 +180,6 @@ export default function Navbar() {
                                 </li>
                             ))}
                         </ul>
-                    )}
 
                     <div className="flex flex-col gap-2 mt-3 pt-3 border-t border-white/20 dark:border-gray-700">
                         {!isAuthenticated ? (

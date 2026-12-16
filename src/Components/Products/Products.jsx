@@ -65,8 +65,9 @@ export default function ProductsPage() {
       updateFilters({ q: searchInput.trim() }, { replace: true });
     }, 300);
     return () => clearTimeout(timer);
+    // filters في الاعتماديات عشان تغيير فلتر أثناء الـ debounce ما يتلغيش
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchInput]);
+  }, [searchInput, filters]);
 
   const submitSearch = (value) => {
     const q = value.trim();
@@ -76,6 +77,21 @@ export default function ProductsPage() {
     setHighlight(-1);
     if (q) setRecentSearches(recordSearch(q));
     updateFilters({ q });
+  };
+
+  // مقترح تصنيف/ماركة بيتطبق كفلتر بقيمته الحقيقية، مش كنص بحث
+  const submitSuggestion = (item) => {
+    if (!item || (item.kind !== "category" && item.kind !== "brand")) {
+      submitSearch(item?.label ?? searchInput);
+      return;
+    }
+    lastUrlQuery.current = "";
+    setSearchInput("");
+    setSuggestOpen(false);
+    setHighlight(-1);
+    updateFilters(item.kind === "category"
+      ? { q: "", category: item.value }
+      : { q: "", brand: item.value });
   };
 
   const suggestions = useMemo(
@@ -191,7 +207,8 @@ export default function ProductsPage() {
                   else if (e.key === "ArrowUp") { e.preventDefault(); setHighlight((h) => Math.max(h - 1, -1)); }
                   else if (e.key === "Enter") {
                     e.preventDefault();
-                    submitSearch(highlight >= 0 && dropdownItems[highlight] ? dropdownItems[highlight].label : searchInput);
+                    if (highlight >= 0 && dropdownItems[highlight]) submitSuggestion(dropdownItems[highlight]);
+                    else submitSearch(searchInput);
                   } else if (e.key === "Escape") setSuggestOpen(false);
                 }}
                 className="min-h-[44px] w-full ps-9 pe-11 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-green-400 shadow-sm"
@@ -216,7 +233,7 @@ export default function ProductsPage() {
                       <li key={`${item.kind}-${item.label}`} id={`suggestion-${i}`} role="option"
                         aria-selected={i === highlight}>
                         <button type="button"
-                          onMouseDown={(e) => { e.preventDefault(); submitSearch(item.label); }}
+                          onMouseDown={(e) => { e.preventDefault(); submitSuggestion(item); }}
                           onMouseEnter={() => setHighlight(i)}
                           className={`w-full min-h-[44px] px-4 text-start text-sm flex items-center gap-2 ${i === highlight ? "bg-emerald-50 dark:bg-emerald-900/30" : ""} text-gray-700 dark:text-gray-200`}>
                           <span aria-hidden="true">{item.kind === "recent" ? "🕘" : item.kind === "brand" ? "🏷" : item.kind === "category" ? "🗂" : "🔍"}</span>

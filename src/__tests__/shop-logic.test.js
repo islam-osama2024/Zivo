@@ -78,6 +78,10 @@ describe("home sections from real data", () => {
     expect(s.some((x) => x.label === "Red Phone")).toBe(true);
     expect(searchSuggestions(products, "acm").some((x) => x.kind === "brand")).toBe(true);
     expect(searchSuggestions(products, "x")).toEqual([]);
+    // مقترح التصنيف شايل الـ slug كقيمة فلتر، مش اسم العرض
+    const cat = searchSuggestions(
+      [{ ...products[0], category: "home-decoration" }], "home deco");
+    expect(cat).toContainEqual({ label: "home decoration", kind: "category", value: "home-decoration" });
   });
 });
 

@@ -129,18 +129,19 @@ export function searchSuggestions(products, query, limit = 8) {
   if (q.length < 2) return [];
   const seen = new Set();
   const out = [];
-  const push = (label, kind) => {
-    const key = `${kind}:${label.toLowerCase()}`;
-    if (!seen.has(key) && out.length < limit) { seen.add(key); out.push({ label, kind }); }
+  // value هي القيمة اللي تتطبق كفلتر (slug التصنيف مثلًا)، وlabel للعرض بس
+  const push = (label, kind, value = label) => {
+    const key = `${kind}:${value.toLowerCase()}`;
+    if (!seen.has(key) && out.length < limit) { seen.add(key); out.push({ label, kind, value }); }
   };
   for (const p of products) {
     if (p.title.toLowerCase().includes(q)) push(p.title, "product");
     if (out.length >= limit) break;
   }
   for (const { brand } of brandFacets(products))
-    if (brand.toLowerCase().includes(q)) push(brand, "brand");
+    if (brand.toLowerCase().includes(q)) push(brand, "brand", brand);
   for (const { slug } of categoryFacets(products))
-    if (slug.replace(/-/g, " ").includes(q)) push(slug.replace(/-/g, " "), "category");
+    if (slug.replace(/-/g, " ").includes(q)) push(slug.replace(/-/g, " "), "category", slug);
   return out;
 }
 

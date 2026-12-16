@@ -36,7 +36,11 @@ function writeItems(key, items) {
 
 // سقف كمية المنتج الواحد: المخزون الحقيقي لو معروف، وبحد أقصى عام
 export function quantityCap(product) {
-    const stock = Number(product?.stock);
+    // مخزون غير معروف (null/undefined/غير رقمي) مش صفر: السقف هو الحد العام بس
+    if (product?.stock === null || product?.stock === undefined || product?.stock === "") {
+        return MAX_QUANTITY_PER_ITEM;
+    }
+    const stock = Number(product.stock);
     const stockCap = Number.isFinite(stock) ? Math.max(0, Math.floor(stock)) : Infinity;
     return Math.min(MAX_QUANTITY_PER_ITEM, stockCap);
 }

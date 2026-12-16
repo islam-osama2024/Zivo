@@ -1,20 +1,18 @@
 import React from "react";
 import { useCart } from "../../Context/CartContext";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { SHIPPING_FLAT, FREE_SHIPPING_OVER, MAX_QUANTITY_PER_ITEM } from "../../config.js";
+import { MAX_QUANTITY_PER_ITEM } from "../../config.js";
+import { computeTotals } from "../../lib/totals.js";
+import { showRemovedFromCartToast } from "../../lib/cartFeedback.jsx";
 import { quantityCap } from "../../Context/guestStorage.js";
 
 export default function Cart() {
   const { t } = useTranslation();
-  const { cartItems, removeFromCart, increaseQty, decreaseQty } = useCart();
+  const { cartItems, removeFromCart, restoreItem, increaseQty, decreaseQty } = useCart();
   const navigate = useNavigate();
 
-  const subtotal = cartItems.reduce(
-    (acc, item) => acc + (item.discountedPrice ?? item.price) * item.quantity, 0
-  );
-  const shipping = subtotal > FREE_SHIPPING_OVER ? 0 : SHIPPING_FLAT;
-  const total = subtotal + shipping;
+  const { subtotal, shipping, total, amountToFreeShipping } = computeTotals(cartItems);
 
   /* ── Empty ── */
   if (cartItems.length === 0) return (
@@ -28,7 +26,7 @@ export default function Cart() {
       </p>
       <button
         onClick={() => navigate("/products")}
-        className="px-8 py-3 bg-green-500 hover:bg-green-600 text-white rounded-full font-medium transition shadow-md"
+        className="min-h-[44px] px-8 py-3 bg-green-500 hover:bg-green-600 text-white rounded-full font-medium transition shadow-md"
       >
         {t("startShopping")}
       </button>
@@ -51,7 +49,7 @@ export default function Cart() {
 
           {/* ── Cart Items ── */}
           <div className="lg:col-span-2 space-y-4">
-            {cartItems.map((item) => {
+            {cartItems.map((item, index) => {
               const itemPrice = item.discountedPrice ?? item.price;
               const stockCap = quantityCap(item);
               const atCap = item.quantity >= stockCap;
@@ -65,14 +63,14 @@ export default function Cart() {
                     <img
                       src={item.thumbnail || item.image}
                       alt={item.title}
+                      width="96" height="96" loading="lazy" decoding="async"
                       className="w-full h-full object-contain p-1"
-                      onError={(e) => { e.target.src = "https://placehold.co/96x96?text=?"; }}
                     />
                   </div>
 
                   {/* معلومات */}
                   <div className="flex-1 min-w-0">
-                    <h2 className="font-semibold text-gray-800 dark:text-gray-100 text-sm line-clamp-1">{item.title}</h2>
+                    <h2 className="font-semibold text-gray-800 dark:text-gray-100 text-sm line-clamp-1"><Link to={`/products/${item.id}`} className="hover:text-emerald-600">{item.title}</Link></h2>
                     {item.brand && <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium mt-0.5">{item.brand}</p>}
                     <p className="text-xs text-gray-400 dark:text-gray-500 line-clamp-1 mt-0.5">{item.description}</p>
 
@@ -92,15 +90,17 @@ export default function Cart() {
                     {/* Qty controls */}
                     <div className="flex items-center gap-2 mt-3">
                       <button
+                        type="button"
+                        aria-label={t("decreaseItem", { name: item.title })}
                         onClick={() => decreaseQty(item.id)}
-                        className="w-7 h-7 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-full flex items-center justify-center text-sm font-bold dark:text-gray-100 transition"
+                        className="min-w-[44px] min-h-[44px] bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-full flex items-center justify-center text-sm font-bold dark:text-gray-100 transition"
                       >−</button>
                       <span className="text-sm font-semibold w-6 text-center dark:text-gray-100">{item.quantity}</span>
                       <button
                         onClick={() => increaseQty(item.id)}
                         disabled={atCap}
-                        aria-label="+"
-                        className="w-7 h-7 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-40 disabled:cursor-not-allowed rounded-full flex items-center justify-center text-sm font-bold dark:text-gray-100 transition"
+                        aria-label={t("increaseItem", { name: item.title })}
+                        className="min-w-[44px] min-h-[44px] bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-40 disabled:cursor-not-allowed rounded-full flex items-center justify-center text-sm font-bold dark:text-gray-100 transition"
                       >+</button>
                       {atCap && (
                         <span className="text-[11px] text-amber-600 dark:text-amber-400">
@@ -116,8 +116,14 @@ export default function Cart() {
                   <div className="flex flex-col items-end gap-3 flex-shrink-0">
                     <p className="font-bold text-gray-800 dark:text-gray-100">${itemTotal.toFixed(2)}</p>
                     <button
-                      onClick={() => removeFromCart(item.id)}
-                      className="text-xs text-red-400 hover:text-red-600 dark:hover:text-red-400 transition flex items-center gap-1"
+                      type="button"
+                      aria-label={t("removeItem", { name: item.title })}
+                      onClick={() => {
+                        if (removeFromCart(item.id).ok) {
+                          showRemovedFromCartToast({ t, product: item, onUndo: () => restoreItem(item, index) });
+                        }
+                      }}
+                      className="min-h-[44px] px-2 text-xs text-red-400 hover:text-red-600 dark:hover:text-red-400 transition flex items-center gap-1"
                     >
                       🗑 {t("remove")}
                     </button>
@@ -129,7 +135,7 @@ export default function Cart() {
             {/* Continue Shopping */}
             <button
               onClick={() => navigate("/products")}
-              className="text-sm text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 font-medium flex items-center gap-1 mt-2 transition"
+              className="min-h-[44px] text-sm text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 font-medium flex items-center gap-1 mt-2 transition"
             >
               {t("continueShopping")}
             </button>
@@ -148,8 +154,8 @@ export default function Cart() {
                       <img
                         src={item.thumbnail || item.image}
                         alt={item.title}
+                        width="40" height="40" loading="lazy" decoding="async"
                         className="w-full h-full object-contain p-0.5"
-                        onError={(e) => { e.target.src = "https://placehold.co/40x40?text=?"; }}
                       />
                     </div>
                     <div className="flex-1 min-w-0">
@@ -176,7 +182,7 @@ export default function Cart() {
                 </div>
                 {shipping > 0 && (
                   <p className="text-[11px] text-gray-400 dark:text-gray-500 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-100 dark:border-yellow-800 rounded-lg px-3 py-2">
-                    💡 {t("freeShippingMessage", { amount: (FREE_SHIPPING_OVER - subtotal).toFixed(2) })}
+                    💡 {t("freeShippingMessage", { amount: amountToFreeShipping.toFixed(2) })}
                   </p>
                 )}
                 <div className="flex justify-between font-bold text-gray-800 dark:text-gray-100 text-base pt-2 border-t border-gray-100 dark:border-gray-700">
@@ -187,7 +193,7 @@ export default function Cart() {
 
               <button
                 onClick={() => navigate("/checkout")}
-                className="w-full mt-5 bg-green-500 hover:bg-green-600 text-white py-3 rounded-full font-semibold transition shadow-md hover:shadow-lg text-sm"
+                className="w-full min-h-[44px] mt-5 bg-green-500 hover:bg-green-600 text-white py-3 rounded-full font-semibold transition shadow-md hover:shadow-lg text-sm"
               >
                 {t("proceedToCheckout")}
               </button>

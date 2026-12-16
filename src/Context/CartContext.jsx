@@ -37,29 +37,61 @@ export function CartProvider({ children }) {
 
     // بيرجع { ok } أو { ok: false, reason } عشان الواجهة تقول للمستخدم ليه
     // الإضافة ما تمتش: auth-pending / out-of-stock / stock-limit / max-quantity
-    const addToCart = (product) => {
+    const addToCart = (product, quantity = 1) => {
         if (authPending || state.key !== cartKey) return { ok: false, reason: "auth-pending" };
         const cap = quantityCap(product);
         if (cap <= 0) return { ok: false, reason: "out-of-stock" };
+        const wanted = Math.max(1, Math.floor(quantity) || 1);
         const existing = cartItems.find((item) => item.id === product.id);
-        if (existing && (existing.quantity || 1) >= cap) {
+        const existingQty = existing?.quantity || 0;
+        if (existingQty >= cap) {
             return {
                 ok: false,
                 reason: cap >= MAX_QUANTITY_PER_ITEM ? "max-quantity" : "stock-limit",
             };
         }
+        const added = Math.min(wanted, cap - existingQty);
         setCartItems((prev) => {
             const current = prev.find((item) => item.id === product.id);
             if (current) {
                 return prev.map((item) =>
                     item.id === product.id
-                        ? { ...item, ...product, quantity: Math.min((item.quantity || 1) + 1, cap) }
+                        ? { ...item, ...product, quantity: Math.min((item.quantity || 1) + wanted, cap) }
                         : item
                 );
             }
-            return [...prev, { ...product, quantity: 1 }];
+            return [...prev, { ...product, quantity: added }];
+        });
+        return { ok: true, added };
+    };
+
+    // تراجع عن حذف: بيرجع العنصر في مكانه الأصلي بنفس كميته
+    const restoreItem = (item, index) => {
+        if (authPending || state.key !== cartKey) return { ok: false, reason: "auth-pending" };
+        setCartItems((prev) => {
+            if (prev.some((i) => i.id === item.id)) return prev;
+            const next = [...prev];
+            next.splice(Math.min(Math.max(index ?? next.length, 0), next.length), 0, item);
+            return next;
         });
         return { ok: true };
+    };
+
+    const clearCart = () => {
+        if (authPending || state.key !== cartKey) return { ok: false, reason: "auth-pending" };
+        setCartItems([]);
+        return { ok: true };
+    };
+
+    // تعيين كمية مباشرة (صفحة المنتج/الدفع) بسقف المخزون
+    const setQuantity = (id, quantity) => {
+        if (authPending || state.key !== cartKey) return { ok: false, reason: "auth-pending" };
+        const item = cartItems.find((i) => i.id === id);
+        if (!item) return { ok: false, reason: "not-found" };
+        const cap = quantityCap(item);
+        const next = Math.min(Math.max(1, Math.floor(quantity) || 1), Math.max(cap, 1));
+        setCartItems((prev) => prev.map((i) => (i.id === id ? { ...i, quantity: next } : i)));
+        return { ok: true, quantity: next };
     };
 
     const removeFromCart = (id) => {
@@ -110,6 +142,9 @@ export function CartProvider({ children }) {
                 authPending,
                 addToCart,
                 removeFromCart,
+                restoreItem,
+                clearCart,
+                setQuantity,
                 increaseQty,
                 decreaseQty,
             }}

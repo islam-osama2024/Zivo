@@ -1,10 +1,11 @@
 import React, { useContext, useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AuthContext } from "../../Context/AuthContext";
 import { useCart } from "../../Context/CartContext";
 import { useWishlist } from "../../Context/WishlistContext";
 import { FiMail, FiShoppingBag, FiHeart, FiLogOut, FiCamera, FiPackage } from "react-icons/fi";
+import { readOrders } from "../../lib/orders.js";
 
 export default function Profile() {
     const { t } = useTranslation();
@@ -31,12 +32,7 @@ export default function Profile() {
 
     useEffect(() => {
         if (!ordersKey) return;
-        try {
-            const saved = localStorage.getItem(ordersKey);
-            setOrders(saved ? JSON.parse(saved) : []);
-        } catch {
-            setOrders([]);
-        }
+        setOrders(readOrders(ordersKey));
     }, [ordersKey]);
 
     function handleLogout() {
@@ -80,7 +76,8 @@ export default function Profile() {
                         {avatar ? (
                             <img
                                 src={avatar}
-                                alt="Avatar"
+                                alt=""
+                                width="96" height="96"
                                 className="w-24 h-24 rounded-full object-cover border-4 border-emerald-100 dark:border-emerald-900"
                             />
                         ) : (
@@ -92,8 +89,8 @@ export default function Profile() {
                         {/* زرار تغيير الصورة */}
                         <button
                             onClick={handleAvatarClick}
-                            aria-label="Change avatar"
-                            className="absolute bottom-0 right-0 w-8 h-8 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-full flex items-center justify-center shadow-sm hover:bg-gray-50 dark:hover:bg-gray-600 transition"
+                            aria-label={t("changeAvatar")}
+                            className="absolute -bottom-1 -end-1 min-w-[44px] min-h-[44px] bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-full flex items-center justify-center shadow-sm hover:bg-gray-50 dark:hover:bg-gray-600 transition"
                         >
                             <FiCamera className="text-sm text-gray-600 dark:text-gray-300" />
                         </button>
@@ -115,23 +112,25 @@ export default function Profile() {
 
                 {/* Stats */}
                 <div className="grid grid-cols-2 gap-4 mb-6">
-                    <div
+                    <button
+                        type="button"
                         onClick={() => navigate("/cart")}
                         className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-5 text-center cursor-pointer hover:shadow-md transition"
                     >
                         <FiShoppingBag className="text-2xl text-emerald-500 mx-auto mb-2" />
                         <p className="text-2xl font-bold text-gray-800 dark:text-white">{cartItems.length}</p>
                         <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">{t("itemsInCartStat")}</p>
-                    </div>
+                    </button>
 
-                    <div
+                    <button
+                        type="button"
                         onClick={() => navigate("/wishlist")}
                         className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-5 text-center cursor-pointer hover:shadow-md transition"
                     >
                         <FiHeart className="text-2xl text-red-400 mx-auto mb-2" />
                         <p className="text-2xl font-bold text-gray-800 dark:text-white">{wishlistItems.length}</p>
                         <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">{t("wishlistItemsStat")}</p>
-                    </div>
+                    </button>
                 </div>
 
                 {/* Account Info */}
@@ -151,10 +150,17 @@ export default function Profile() {
 
                 {/* Order History */}
                 <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-6 mb-6">
-                    <h2 className="text-sm font-bold text-gray-700 dark:text-gray-200 mb-4 flex items-center gap-2">
-                        <FiPackage className="text-emerald-500" />
-                        {t("orderHistory")}
-                    </h2>
+                    <div className="flex items-center justify-between mb-4">
+                        <h2 className="text-sm font-bold text-gray-700 dark:text-gray-200 flex items-center gap-2">
+                            <FiPackage className="text-emerald-500" aria-hidden="true" />
+                            {t("orderHistory")}
+                        </h2>
+                        {orders.length > 0 && (
+                            <Link to="/orders" className="min-h-[44px] inline-flex items-center text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline">
+                                {t("viewOrders")}
+                            </Link>
+                        )}
+                    </div>
 
                     {orders.length === 0 ? (
                         <div className="text-center py-8">
@@ -174,6 +180,10 @@ export default function Profile() {
                                     key={order.id || i}
                                     className="border border-gray-100 dark:border-gray-700 rounded-xl p-4"
                                 >
+                                    <div className="flex items-center justify-between gap-2 mb-1">
+                                        <span className="text-xs font-bold text-gray-700 dark:text-gray-200" dir="ltr">{order.number || `#${order.id}`}</span>
+                                        <span className="text-[11px] font-bold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded-full">{t(`status_${order.status || "confirmed"}`)}</span>
+                                    </div>
                                     <div className="flex justify-between items-start mb-2">
                                         <div>
                                             <p className="text-xs text-gray-400 dark:text-gray-500">
@@ -192,6 +202,9 @@ export default function Profile() {
                                             {order.items.map((it) => it.title || it.name).join(", ")}
                                         </p>
                                     )}
+                                    <Link to={`/orders/${order.id}`} className="min-h-[44px] inline-flex items-center text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline mt-1">
+                                        {t("orderDetails")}
+                                    </Link>
                                 </li>
                             ))}
                         </ul>
@@ -201,7 +214,7 @@ export default function Profile() {
                 {/* Logout */}
                 <button
                     onClick={handleLogout}
-                    className="w-full flex items-center justify-center gap-2 bg-white dark:bg-gray-800 border border-red-200 dark:border-red-900/50 text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 py-3 rounded-2xl font-medium transition"
+                    className="w-full min-h-[44px] flex items-center justify-center gap-2 bg-white dark:bg-gray-800 border border-red-200 dark:border-red-900/50 text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 py-3 rounded-2xl font-medium transition"
                 >
                     <FiLogOut />
                     {t("logout")}

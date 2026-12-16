@@ -6,8 +6,7 @@ import { FcGoogle } from "react-icons/fc";
 import { FaFacebookF, FaGithub, FaApple } from "react-icons/fa";
 import { FiEye, FiEyeOff, FiMail, FiLock } from "react-icons/fi";
 import { useTranslation } from "react-i18next";
-import { fetchSignInMethodsForEmail, GithubAuthProvider, linkWithCredential } from "firebase/auth";
-import { auth } from "../../firebase";
+import { loadFirebaseAuth } from "../../firebase";
 
 // ← لوجو Zivo مباشرة بدل صورة
 const ZivoLogo = ({ white = false }) => (
@@ -61,7 +60,8 @@ export default function Login() {
             if (pendingGithub.current && user) {
                 if (user.email && user.email.toLowerCase() === pendingGithub.current.email) {
                     try {
-                        await linkWithCredential(user, pendingGithub.current.cred);
+                        const fb = await loadFirebaseAuth();
+                        await fb.linkWithCredential(user, pendingGithub.current.cred);
                     } catch (linkErr) {
                         // already linked / credential in use: sign-in itself succeeded
                     }
@@ -81,7 +81,8 @@ export default function Login() {
                     const email = err?.customData?.email;
                     let captured = false;
                     if (label === "GitHub" && email) {
-                        const cred = GithubAuthProvider.credentialFromError(err);
+                        const fb = await loadFirebaseAuth();
+                        const cred = fb?.GithubAuthProvider.credentialFromError(err);
                         if (cred) {
                             pendingGithub.current = { cred, email: email.toLowerCase() };
                             captured = true;
@@ -91,9 +92,10 @@ export default function Login() {
                     // email enumeration protection can make the methods lookup
                     // return [], so fall back to it only when needed.
                     let methods = err?.customData?._tokenResponse?.verifiedProvider || [];
-                    if (!methods.length && email && auth) {
+                    if (!methods.length && email) {
                         try {
-                            methods = await fetchSignInMethodsForEmail(auth, email);
+                            const fb = await loadFirebaseAuth();
+                            methods = fb ? await fb.fetchSignInMethodsForEmail(fb.auth, email) : [];
                         } catch (lookupErr) {
                             methods = [];
                         }
@@ -209,37 +211,45 @@ export default function Login() {
 
                         {/* Email */}
                         <div>
-                            <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5 block">{t("emailAddress")}</label>
+                            <label htmlFor="login-email" className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5 block">{t("emailAddress")}</label>
                             <div className="relative">
                                 <FiMail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 text-sm" />
                                 <input
+                                    id="login-email"
+                                    name="email"
+                                    autoComplete="email"
                                     type="email"
                                     value={email}
                                     onChange={(e) => { setEmail(e.target.value); setErrorMessage(null); }}
                                     placeholder="islam@example.com"
                                     required
-                                    className="w-full pl-10 pr-4 py-2.5 border border-gray-200 dark:border-gray-700 rounded-xl text-sm dark:text-white dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition bg-gray-50 dark:bg-gray-900 focus:bg-white dark:focus:bg-gray-800"
+                                    className="min-h-[44px] w-full ps-10 pe-4 border border-gray-200 dark:border-gray-700 rounded-xl text-sm dark:text-white dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition bg-gray-50 dark:bg-gray-900 focus:bg-white dark:focus:bg-gray-800"
                                 />
                             </div>
                         </div>
 
                         {/* Password */}
                         <div>
-                            <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5 block">{t("password")}</label>
+                            <label htmlFor="login-password" className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5 block">{t("password")}</label>
                             <div className="relative">
                                 <FiLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 text-sm" />
                                 <input
+                                    id="login-password"
+                                    name="password"
+                                    autoComplete="current-password"
                                     type={showPassword ? "text" : "password"}
                                     value={password}
                                     onChange={(e) => { setPassword(e.target.value); setErrorMessage(null); }}
                                     placeholder="••••••••"
                                     required
-                                    className="w-full pl-10 pr-11 py-2.5 border border-gray-200 dark:border-gray-700 rounded-xl text-sm dark:text-white dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition bg-gray-50 dark:bg-gray-900 focus:bg-white dark:focus:bg-gray-800"
+                                    className="min-h-[44px] w-full ps-10 pe-11 border border-gray-200 dark:border-gray-700 rounded-xl text-sm dark:text-white dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition bg-gray-50 dark:bg-gray-900 focus:bg-white dark:focus:bg-gray-800"
                                 />
                                 <button
                                     type="button"
+                                    aria-label={t("password")}
+                                    aria-pressed={showPassword}
                                     onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 transition"
+                                    className="absolute end-0 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 transition"
                                 >
                                     {showPassword ? <FiEyeOff size={16} /> : <FiEye size={16} />}
                                 </button>
@@ -266,7 +276,7 @@ export default function Login() {
                         <button
                             type="submit"
                             disabled={loading}
-                            className={`w-full py-3 rounded-xl font-semibold text-white text-sm transition-all duration-200 flex items-center justify-center gap-2 ${loading
+                            className={`w-full min-h-[44px] py-3 rounded-xl font-semibold text-white text-sm transition-all duration-200 flex items-center justify-center gap-2 ${loading
                                 ? "bg-emerald-400 dark:bg-emerald-600 cursor-not-allowed"
                                 : "bg-emerald-500 hover:bg-emerald-600 shadow-md hover:shadow-emerald-200 dark:hover:shadow-emerald-900 hover:shadow-lg"
                                 }`}

@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { AuthContext } from "../../Context/AuthContext";
 import { CartContext } from "../../Context/CartContext";
 import { useTheme } from "../../Context/ThemeContext";
+import { useUI } from "../../Context/UIContext";
 // ← اللوجو مباشرة كـ component بدل صورة
 const ZivoLogo = ({ white = false }) => (
     <svg xmlns="http://www.w3.org/2000/svg" width="62" height="30" viewBox="0 0 75 36" style={{ direction: "ltr" }}>
@@ -37,6 +38,8 @@ export default function Navbar() {
 
     const { isAuthenticated, logout } = useContext(AuthContext);
     const { cartItems } = useContext(CartContext);
+    const { openCartDrawer } = useUI();
+    const cartCount = cartItems.reduce((acc, i) => acc + (i.quantity || 1), 0);
     const navigate = useNavigate();
     const { t, i18n } = useTranslation();
 
@@ -65,7 +68,7 @@ export default function Navbar() {
                                     <NavLink
                                         to={to}
                                         className={({ isActive }) =>
-                                            `px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${isActive
+                                            `min-h-[44px] inline-flex items-center px-4 rounded-lg text-sm font-medium transition-all duration-200 ${isActive
                                                 ? "bg-white/30 text-white dark:bg-emerald-500 dark:text-white"
                                                 : "text-white/80 hover:bg-white/20 hover:text-white dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white"
                                             }`
@@ -83,8 +86,8 @@ export default function Navbar() {
                         {/* Language toggle */}
                         <button
                             onClick={() => changeLanguage(i18n.language === "ar" ? "en" : "ar")}
-                            aria-label="Toggle language"
-                            className="w-9 h-9 flex items-center justify-center rounded-full bg-white/20 dark:bg-gray-700 text-white text-xs font-bold hover:bg-white/30 dark:hover:bg-gray-600 hover:scale-110 transition-all duration-200"
+                            aria-label={t("toggleLanguage")}
+                            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-white/20 dark:bg-gray-700 text-white text-xs font-bold hover:bg-white/30 dark:hover:bg-gray-600 hover:scale-110 transition-all duration-200"
                         >
                             {i18n.language === "ar" ? "EN" : "AR"}
                         </button>
@@ -92,31 +95,32 @@ export default function Navbar() {
                         {/* Dark / Light toggle */}
                         <button
                             onClick={toggleDarkMode}
-                            aria-label="Toggle dark/light mode"
-                            className="w-9 h-9 flex items-center justify-center rounded-full bg-white/20 dark:bg-gray-700 text-white dark:text-yellow-300 hover:bg-white/30 dark:hover:bg-gray-600 hover:scale-110 transition-all duration-200"
+                            aria-label={t("toggleTheme")}
+                            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-white/20 dark:bg-gray-700 text-white dark:text-yellow-300 hover:bg-white/30 dark:hover:bg-gray-600 hover:scale-110 transition-all duration-200"
                         >
                             {darkMode ? <FiSun className="text-base" /> : <FiMoon className="text-base" />}
                         </button>
 
                         {/* Cart — سلة الضيف ظاهرة وبتتدمج عند الدخول */}
-                        <Link
-                                to="/cart"
-                                className="relative w-9 h-9 flex items-center justify-center rounded-full bg-white/20 dark:bg-gray-700 text-white hover:bg-white/30 dark:hover:bg-gray-600 hover:scale-110 transition-all duration-200"
-                                aria-label="Cart"
+                        <button
+                                type="button"
+                                onClick={openCartDrawer}
+                                className="relative min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-white/20 dark:bg-gray-700 text-white hover:bg-white/30 dark:hover:bg-gray-600 transition-all duration-200"
+                                aria-label={t("openCart")}
                             >
-                                <FaShoppingCart className="text-base" />
-                                {cartItems?.length > 0 && (
-                                    <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs w-4 h-4 flex items-center justify-center rounded-full font-bold">
-                                        {cartItems.length > 9 ? "9+" : cartItems.length}
+                                <FaShoppingCart className="text-base" aria-hidden="true" />
+                                {cartCount > 0 && (
+                                    <span className="absolute -top-1 -end-1 bg-red-500 text-white text-xs min-w-[16px] h-4 px-0.5 flex items-center justify-center rounded-full font-bold">
+                                        {cartCount > 9 ? "9+" : cartCount}
                                     </span>
                                 )}
-                        </Link>
+                        </button>
                         {/* Profile */}
                         {isAuthenticated && (
                             <Link
                                 to="/profile"
-                                className="w-9 h-9 flex items-center justify-center rounded-full bg-white/20 dark:bg-gray-700 text-white hover:bg-white/30 dark:hover:bg-gray-600 hover:scale-110 transition-all duration-200"
-                                aria-label="Profile"
+                                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-white/20 dark:bg-gray-700 text-white hover:bg-white/30 dark:hover:bg-gray-600 hover:scale-110 transition-all duration-200"
+                                aria-label={t("profile")}
                             >
                                 <FaUserCircle className="text-lg" />
                             </Link>
@@ -128,13 +132,13 @@ export default function Navbar() {
                                 <>
                                     <NavLink
                                         to="/register"
-                                        className="px-4 py-1.5 text-sm font-medium text-white/90 hover:text-white dark:text-gray-300 dark:hover:text-white transition"
+                                        className="min-h-[44px] inline-flex items-center px-4 text-sm font-medium text-white/90 hover:text-white dark:text-gray-300 dark:hover:text-white transition"
                                     >
                                         {t("register")}
                                     </NavLink>
                                     <NavLink
                                         to="/login"
-                                        className="px-4 py-1.5 text-sm font-medium bg-white text-emerald-600 rounded-lg hover:bg-emerald-50 dark:bg-emerald-500 dark:text-white dark:hover:bg-emerald-600 transition"
+                                        className="min-h-[44px] inline-flex items-center px-4 text-sm font-medium bg-white text-emerald-600 rounded-lg hover:bg-emerald-50 dark:bg-emerald-500 dark:text-white dark:hover:bg-emerald-600 transition"
                                     >
                                         {t("login")}
                                     </NavLink>
@@ -142,7 +146,7 @@ export default function Navbar() {
                             ) : (
                                 <button
                                     onClick={handleLogout}
-                                    className="px-4 py-1.5 text-sm font-medium bg-white/20 text-white rounded-lg hover:bg-white/30 dark:bg-gray-700 dark:hover:bg-gray-600 transition"
+                                    className="min-h-[44px] inline-flex items-center px-4 text-sm font-medium bg-white/20 text-white rounded-lg hover:bg-white/30 dark:bg-gray-700 dark:hover:bg-gray-600 transition"
                                 >
                                     {t("logout")}
                                 </button>
@@ -151,9 +155,11 @@ export default function Navbar() {
 
                         {/* Hamburger Mobile */}
                         <button
+                            type="button"
+                            aria-expanded={menuOpen}
                             onClick={() => setMenuOpen((o) => !o)}
-                            aria-label="Toggle menu"
-                            className="md:hidden w-9 h-9 flex items-center justify-center rounded-full bg-white/20 dark:bg-gray-700 text-white hover:bg-white/30 transition"
+                            aria-label={menuOpen ? t("closeMenu") : t("openMenu")}
+                            className="md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-white/20 dark:bg-gray-700 text-white hover:bg-white/30 transition"
                         >
                             {menuOpen ? <FiX className="text-lg" /> : <FiMenu className="text-lg" />}
                         </button>
@@ -169,7 +175,7 @@ export default function Navbar() {
                                         to={to}
                                         onClick={handleNavLinkClick}
                                         className={({ isActive }) =>
-                                            `block px-4 py-2 rounded-lg text-sm font-medium transition-all ${isActive
+                                            `min-h-[44px] flex items-center px-4 rounded-lg text-sm font-medium transition-all ${isActive
                                                 ? "bg-white/30 text-white dark:bg-emerald-500"
                                                 : "text-white/80 hover:bg-white/20 hover:text-white dark:text-gray-300 dark:hover:bg-gray-700"
                                             }`
@@ -187,14 +193,14 @@ export default function Navbar() {
                                 <NavLink
                                     to="/register"
                                     onClick={handleNavLinkClick}
-                                    className="block px-4 py-2 text-sm text-white/90 hover:text-white dark:text-gray-300 rounded-lg hover:bg-white/20 transition"
+                                    className="min-h-[44px] flex items-center px-4 text-sm text-white/90 hover:text-white dark:text-gray-300 rounded-lg hover:bg-white/20 transition"
                                 >
                                     {t("register")}
                                 </NavLink>
                                 <NavLink
                                     to="/login"
                                     onClick={handleNavLinkClick}
-                                    className="block px-4 py-2 text-sm font-medium bg-white text-emerald-600 rounded-lg hover:bg-emerald-50 dark:bg-emerald-500 dark:text-white transition text-center"
+                                    className="min-h-[44px] flex items-center justify-center px-4 text-sm font-medium bg-white text-emerald-600 rounded-lg hover:bg-emerald-50 dark:bg-emerald-500 dark:text-white transition text-center"
                                 >
                                     {t("login")}
                                 </NavLink>
@@ -202,7 +208,7 @@ export default function Navbar() {
                         ) : (
                             <button
                                 onClick={() => { handleNavLinkClick(); handleLogout(); }}
-                                className="w-full px-4 py-2 text-sm text-white bg-white/20 rounded-lg hover:bg-white/30 dark:bg-gray-700 dark:hover:bg-gray-600 transition text-left"
+                                className="w-full min-h-[44px] px-4 text-sm text-white bg-white/20 rounded-lg hover:bg-white/30 dark:bg-gray-700 dark:hover:bg-gray-600 transition text-left"
                             >
                                 {t("logout")}
                             </button>

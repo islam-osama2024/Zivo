@@ -1,6 +1,5 @@
 import { createContext, useState, useEffect } from "react";
-import { onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
-import { auth, firebaseReady, socialProviders } from "../firebase";
+import { firebaseReady, loadFirebaseAuth } from "../firebase";
 import {
     guestKey,
     legacyAccountKey,
@@ -25,8 +24,15 @@ export default function AuthContextProvider({ children }) {
     const [socialReady, setSocialReady] = useState(!firebaseReady);
 
     useEffect(() => {
-        if (!auth) return undefined;
-        return onAuthStateChanged(auth, (user) => {
+        if (!firebaseReady) return undefined;
+        let unsubscribe = null;
+        let cancelled = false;
+        // Firebase بيتحمّل دلوقتي بس (dynamic import) — الجلسة الاجتماعية
+        // بتتأكد بعد التحميل، وauthPending بيغطي فترة الانتظار دي.
+        loadFirebaseAuth()
+            .then((fb) => {
+                if (cancelled || !fb) return;
+                unsubscribe = fb.onAuthStateChanged(fb.auth, (user) => {
             if (user) {
                 // دمج سلة ومفضلة الضيف في الحساب الاجتماعي قبل ما الجلسة
                 // تبقى نشطة، فالسلة اللي تتقرأ بعدها تبقى المدموجة.
@@ -36,9 +42,12 @@ export default function AuthContextProvider({ children }) {
                     wishlistKey: socialAccountKey("wishlist", user.uid),
                 });
             }
-            setSocialUser(user);
-            setSocialReady(true);
-        });
+                    setSocialUser(user);
+                    setSocialReady(true);
+                });
+            })
+            .catch(() => { if (!cancelled) setSocialReady(true); });
+        return () => { cancelled = true; unsubscribe?.(); };
     }, []);
 
     // ✅ Login — دمج بيانات الضيف في الحساب الأول، وبعدين تفعيل الجلسة
@@ -63,13 +72,14 @@ export default function AuthContextProvider({ children }) {
     // ✅ Social login — verified by Firebase, never by decoding anything locally.
     // الدمج بيحصل في onAuthStateChanged قبل تفعيل الجلسة.
     async function socialSignIn(providerLabel) {
-        if (!auth) {
+        const fb = await loadFirebaseAuth().catch(() => null);
+        if (!fb) {
             const err = new Error("Social sign-in is not configured yet");
             err.code = "auth/not-configured";
             throw err;
         }
-        const Provider = socialProviders[providerLabel];
-        const credential = await signInWithPopup(auth, new Provider());
+        const Provider = fb.socialProviders[providerLabel];
+        const credential = await fb.signInWithPopup(fb.auth, new Provider());
         return credential.user;
     }
 
@@ -80,8 +90,10 @@ export default function AuthContextProvider({ children }) {
         localStorage.removeItem("user_email");
         setToken(null);
         setUserEmail(null);
-        if (auth && socialUser) {
-            signOut(auth).catch(() => {});
+        if (socialUser) {
+            loadFirebaseAuth()
+                .then((fb) => fb?.signOut(fb.auth))
+                .catch(() => {});
         }
         setSocialUser(null);
     }

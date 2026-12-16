@@ -6,9 +6,10 @@ import App from "./App";
 
 import { ThemeProvider } from "./Context/ThemeContext";
 import AuthContextProvider from "./Context/AuthContext";
-import CounterProvider from "./Context/CounterContext";
 import { CartProvider } from "./Context/CartContext";
 import { WishlistProvider } from "./Context/WishlistContext";
+import { UIProvider } from "./Context/UIContext";
+import ErrorBoundary from "./Components/ErrorBoundary/ErrorBoundary";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 // نسخة واحدة من كل Provider هنا بس: Auth بره، وCart/Wishlist جواه
@@ -28,13 +29,15 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     <ThemeProvider>
       <AuthContextProvider>
         <QueryClientProvider client={queryClient}>
-          <CounterProvider>
-            <CartProvider>
-              <WishlistProvider>
-                <App />
-              </WishlistProvider>
-            </CartProvider>
-          </CounterProvider>
+          <CartProvider>
+            <WishlistProvider>
+              <UIProvider>
+                <ErrorBoundary>
+                  <App />
+                </ErrorBoundary>
+              </UIProvider>
+            </WishlistProvider>
+          </CartProvider>
         </QueryClientProvider>
       </AuthContextProvider>
     </ThemeProvider>

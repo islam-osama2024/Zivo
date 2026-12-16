@@ -6,13 +6,6 @@
 // parser below tolerates the surrounding JavaScript.
 // Email/password sign-in keeps using the existing demo API and never touches
 // Firebase.
-import { initializeApp, getApps } from "firebase/app";
-import {
-    getAuth,
-    GoogleAuthProvider,
-    FacebookAuthProvider,
-    GithubAuthProvider,
-} from "firebase/auth";
 
 // Strip JS comments without touching string literals, so a console snippet
 // copied with its "// Initialize Firebase" lines still parses.
@@ -77,16 +70,37 @@ const firebaseConfig = parseFirebaseConfig(
 
 export const firebaseReady = firebaseConfig !== null;
 
-let auth = null;
-if (firebaseReady) {
-    const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
-    auth = getAuth(app);
+// Firebase بيتحمّل بـ dynamic import عند أول احتياج فعلي (جلسة اجتماعية أو
+// تسجيل دخول اجتماعي)، فالحزمة الأولى للزائر العادي مش بتشيل وزنه.
+let firebasePromise = null;
+
+export function loadFirebaseAuth() {
+    if (!firebaseReady) return Promise.resolve(null);
+    if (!firebasePromise) {
+        firebasePromise = (async () => {
+            const [{ initializeApp, getApps }, authModule] = await Promise.all([
+                import("firebase/app"),
+                import("firebase/auth"),
+            ]);
+            const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+            return {
+                auth: authModule.getAuth(app),
+                onAuthStateChanged: authModule.onAuthStateChanged,
+                signInWithPopup: authModule.signInWithPopup,
+                signOut: authModule.signOut,
+                fetchSignInMethodsForEmail: authModule.fetchSignInMethodsForEmail,
+                linkWithCredential: authModule.linkWithCredential,
+                GithubAuthProvider: authModule.GithubAuthProvider,
+                socialProviders: {
+                    Google: authModule.GoogleAuthProvider,
+                    Facebook: authModule.FacebookAuthProvider,
+                    GitHub: authModule.GithubAuthProvider,
+                },
+            };
+        })().catch((err) => {
+            firebasePromise = null; // اسمح بإعادة المحاولة
+            throw err;
+        });
+    }
+    return firebasePromise;
 }
-
-const socialProviders = {
-    Google: GoogleAuthProvider,
-    Facebook: FacebookAuthProvider,
-    GitHub: GithubAuthProvider,
-};
-
-export { auth, socialProviders };

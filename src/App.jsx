@@ -15,6 +15,9 @@ const Register = lazy(() => import("./Components/Register/Register"));
 const Login = lazy(() => import("./Components/Login/Login"));
 const Notfound = lazy(() => import("./Components/Notfound/Notfound"));
 const InfoPage = lazy(() => import("./Components/Info/InfoPage.jsx"));
+const ProductDetails = lazy(() => import("./Components/ProductDetails/ProductDetails.jsx"));
+const OrdersList = lazy(() => import("./Components/Orders/Orders.jsx").then((m) => ({ default: m.OrdersList })));
+const OrderDetails = lazy(() => import("./Components/Orders/Orders.jsx").then((m) => ({ default: m.OrderDetails })));
 
 
 const PageLoader = () => (
@@ -53,6 +56,18 @@ const router = createBrowserRouter([
       {
         path: "products",
         element: <Suspense fallback={<PageLoader />}><Products /></Suspense>,
+      },
+      {
+        path: "products/:id",
+        element: <Suspense fallback={<PageLoader />}><ProductDetails /></Suspense>,
+      },
+      {
+        path: "orders",
+        element: <ProtectedRoute><Suspense fallback={<PageLoader />}><OrdersList /></Suspense></ProtectedRoute>,
+      },
+      {
+        path: "orders/:id",
+        element: <ProtectedRoute><Suspense fallback={<PageLoader />}><OrderDetails /></Suspense></ProtectedRoute>,
       },
       {
         path: "categories",

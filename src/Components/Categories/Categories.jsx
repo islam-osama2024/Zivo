@@ -93,8 +93,10 @@ export default function Categories({ selectedCategory, onSelectCategory }) {
       <div className="max-w-md mx-auto mb-8">
         <div className="relative">
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 text-lg">🔍</span>
+          <label htmlFor="category-search" className="sr-only">{t("searchCategories")}</label>
           <input
-            type="text"
+            id="category-search"
+            type="search"
             placeholder={t("searchCategories")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -149,6 +151,7 @@ export default function Categories({ selectedCategory, onSelectCategory }) {
               <img
                 src={image || FALLBACK}
                 alt={formatName(slug)}
+                width="300" height="112" loading="lazy" decoding="async"
                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
                 onError={(e) => { e.target.src = FALLBACK; }}
               />

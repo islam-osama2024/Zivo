@@ -43,7 +43,7 @@ function PrevArrow({ onClick }) {
     return (
         <button
             onClick={onClick}
-            className="absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 bg-white/20 hover:bg-white/40 backdrop-blur-sm text-white rounded-full flex items-center justify-center transition-all duration-200 hover:scale-110"
+            aria-label="Previous slide" className="absolute left-2 top-1/2 -translate-y-1/2 z-20 min-w-[44px] min-h-[44px] bg-white/20 hover:bg-white/40 backdrop-blur-sm text-white rounded-full flex items-center justify-center transition-all duration-200 hover:scale-110"
         >
             ‹
         </button>
@@ -54,7 +54,7 @@ function NextArrow({ onClick }) {
     return (
         <button
             onClick={onClick}
-            className="absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 bg-white/20 hover:bg-white/40 backdrop-blur-sm text-white rounded-full flex items-center justify-center transition-all duration-200 hover:scale-110"
+            aria-label="Next slide" className="absolute right-2 top-1/2 -translate-y-1/2 z-20 min-w-[44px] min-h-[44px] bg-white/20 hover:bg-white/40 backdrop-blur-sm text-white rounded-full flex items-center justify-center transition-all duration-200 hover:scale-110"
         >
             ›
         </button>
@@ -71,7 +71,7 @@ export default function SimpleSlider() {
         speed: 700,
         slidesToShow: 1,
         slidesToScroll: 1,
-        autoplay: true,
+        autoplay: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
         autoplaySpeed: 4000,
         fade: true,
         prevArrow: <PrevArrow />,
@@ -91,12 +91,15 @@ export default function SimpleSlider() {
                 {slides.map((slide, index) => {
                     const Title = index === 0 ? "h1" : "h2";
                     return (
-                    <div key={index} className="relative w-full h-[36rem] outline-none">
+                    <div key={index} className="relative w-full h-60 sm:h-80 lg:h-[36rem] outline-none">
                         {/* صورة الخلفية */}
                         <img
                             src={slide.img}
                             alt={t(slide.title)}
-                            className="w-full h-[36rem] object-cover"
+                            width="1280" height="576"
+                            loading={index === 0 ? "eager" : "lazy"}
+                            decoding="async"
+                            className="w-full h-60 sm:h-80 lg:h-[36rem] object-cover"
                         />
 
                         {/* Overlay متدرج */}
@@ -110,7 +113,7 @@ export default function SimpleSlider() {
                             </span>
 
                             {/* Title */}
-                            <Title className="text-4xl md:text-6xl font-extrabold text-white leading-tight drop-shadow-lg">
+                            <Title className="text-3xl sm:text-4xl md:text-6xl font-extrabold text-white leading-tight drop-shadow-lg">
                                 {t(slide.title)}
                             </Title>
 
@@ -122,7 +125,7 @@ export default function SimpleSlider() {
                             {/* CTA Button */}
                             <Link
                                 to={slide.to}
-                                className="mt-2 px-7 py-3 bg-green-500 hover:bg-green-400 text-white font-semibold rounded-full w-fit transition-all duration-200 hover:scale-105 shadow-lg text-sm"
+                                className="mt-2 min-h-[44px] inline-flex items-center px-7 py-3 bg-green-500 hover:bg-green-400 text-white font-semibold rounded-full w-fit transition-all duration-200 hover:scale-105 shadow-lg text-sm"
                             >
                                 {t(slide.cta)} →
                             </Link>
@@ -141,11 +144,13 @@ export default function SimpleSlider() {
                         aria-label={t("goToSlide", { number: i + 1 })}
                         aria-current={i === current}
                         onClick={() => sliderRef.current?.slickGoTo(i)}
-                        className={`transition-all duration-300 rounded-full h-2 ${i === current
+                        className="min-w-[44px] min-h-[44px] flex items-center justify-center"
+                    >
+                        <span aria-hidden="true" className={`transition-all duration-300 rounded-full h-2 ${i === current
                                 ? "w-6 bg-green-400"
                                 : "w-2 bg-white/50 hover:bg-white/80"
-                            }`}
-                    />
+                            }`} />
+                    </button>
                 ))}
             </div>
         </div>

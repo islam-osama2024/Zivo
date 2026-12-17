@@ -175,7 +175,7 @@ export default function Footer() {
       <button
         onClick={scrollToTop}
         aria-label="Back to top"
-        className={`fixed bottom-8 end-8 z-50 w-12 h-12 flex items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg hover:bg-emerald-600 hover:scale-110 transition-all duration-300 ${showTop ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10 pointer-events-none"
+        className={`fixed bottom-20 md:bottom-8 end-4 md:end-8 z-40 min-w-[48px] min-h-[48px] flex items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg hover:bg-emerald-600 hover:scale-110 transition-all duration-300 ${showTop ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10 pointer-events-none"
           }`}
       >
         <FiArrowUp className="text-xl" />
@@ -209,7 +209,7 @@ export default function Footer() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={label}
-                    className={`w-10 h-10 flex items-center justify-center rounded-full ${className} text-white shadow-lg hover:shadow-2xl transform hover:scale-110 ${rotate} transition-all duration-300`}
+                    className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full ${className} text-white shadow-lg hover:shadow-2xl transform hover:scale-110 ${rotate} transition-all duration-300`}
                   >
                     <Icon className="text-lg" />
                   </a>
@@ -248,22 +248,28 @@ export default function Footer() {
                     </p>
                   )}
                   <div className="flex flex-col sm:flex-row gap-3">
+                    <label htmlFor="newsletter-email" className="sr-only">{t("enterEmail")}</label>
                     <input
+                      id="newsletter-email"
+                      name="email"
+                      autoComplete="email"
+                      aria-invalid={Boolean(error)}
+                      aria-describedby={error ? "newsletter-error" : undefined}
                       type="email"
                       value={email}
                       onChange={(e) => { setEmail(e.target.value); setError(""); }}
                       placeholder={t("enterEmail")}
-                      className={`w-full p-3 rounded-md border ${error ? "border-red-500" : "border-gray-700"
+                      className={`min-h-[44px] w-full p-3 rounded-md border ${error ? "border-red-500" : "border-gray-700"
                         } bg-gray-900 text-white focus:outline-none focus:border-emerald-400 caret-emerald-400`}
                     />
                     <button
                       type="submit"
-                      className="px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-md shadow-lg transition-all transform hover:scale-105 whitespace-nowrap"
+                      className="min-h-[44px] px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-md shadow-lg transition-all transform hover:scale-105 whitespace-nowrap"
                     >
                       {t("subscribe")}
                     </button>
                   </div>
-                  {error && <p className="text-red-400 text-sm">{error}</p>}
+                  {error && <p id="newsletter-error" role="alert" className="text-red-400 text-sm">{error}</p>}
                 </form>
               )}
             </div>

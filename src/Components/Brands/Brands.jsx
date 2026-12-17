@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom"; // ← أضف ده
 import axios from "axios";
 import { useTranslation } from "react-i18next";
 import { API_TIMEOUT_MS } from "../../config.js";
+import { useFocusTrap } from "../../hooks/useFocusTrap.js";
 
 // الماركات بقت من نفس مصدر المنتجات (dummyjson) بدل API تاني كان بيفشل
 const getAllBrands = async () => {
@@ -136,7 +137,7 @@ export default function Brands() {
                 >
                   <div className="absolute top-2 right-2 w-2 h-2 bg-emerald-400 rounded-full" />
                   <div className="h-24 flex items-center justify-center p-3">
-                    <img src={brand.image} alt={brand.name} className="h-full w-full object-contain group-hover:scale-110 transition-transform duration-300" />
+                    <img src={brand.image} alt={brand.name} width="200" height="200" loading="lazy" decoding="async" className="h-full w-full object-contain group-hover:scale-110 transition-transform duration-300" />
                   </div>
                   <div className="text-center pb-2 px-1">
                     <p className="text-xs font-semibold text-gray-600 dark:text-gray-300 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate">{brand.name}</p>
@@ -157,15 +158,17 @@ export default function Brands() {
         <div className="max-w-md mb-8">
           <div className="relative">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500">🔍</span>
+            <label htmlFor="brand-search" className="sr-only">{t("searchBrands")}</label>
             <input
-              type="text"
+              id="brand-search"
+              type="search"
               placeholder={t("searchBrands")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-10 py-2.5 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 shadow-sm"
+              className="min-h-[44px] w-full ps-10 pe-11 border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder-gray-500 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 shadow-sm"
             />
             {search && (
-              <button onClick={() => setSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300">✕</button>
+              <button type="button" aria-label={t("clearFilter")} onClick={() => setSearch("")} className="absolute end-0 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300">✕</button>
             )}
           </div>
         </div>
@@ -180,63 +183,62 @@ export default function Brands() {
         {/* Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
           {filtered.map((brand) => (
-            <div
+            <button
+              type="button"
               key={brand._id}
               onClick={() => setSelected(brand)}
-              className="group bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl overflow-hidden cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-200"
+              aria-label={brand.name}
+              className="group text-start bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-200"
             >
               <div className="h-36 bg-gray-50 dark:bg-gray-700 flex items-center justify-center p-5 overflow-hidden">
-                <img src={brand.image} alt={brand.name} className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-110" />
+                <img src={brand.image} alt={brand.name} width="200" height="200" loading="lazy" decoding="async" className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-110" />
               </div>
               <div className="py-3 px-2 text-center border-t border-gray-50 dark:border-gray-700">
-                <h2 className="font-semibold text-sm text-gray-700 dark:text-gray-200 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate">{brand.name}</h2>
+                <span className="block font-semibold text-sm text-gray-700 dark:text-gray-200 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate text-center">{brand.name}</span>
               </div>
-            </div>
+            </button>
           ))}
         </div>
       </div>
 
       {/* ══ Modal ══ */}
       {selected && (
-        <div
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-          onClick={() => setSelected(null)}
-        >
-          <div
-            className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="h-52 bg-gradient-to-br from-gray-50 to-emerald-50 dark:from-gray-900 dark:to-emerald-950 flex items-center justify-center p-8">
-              <img src={selected.image} alt={selected.name} className="h-full w-full object-contain" />
-            </div>
-            <div className="p-5">
-              <div className="flex items-center gap-2 mb-1">
-                <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100">{selected.name}</h2>
-                <span className="bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold px-2 py-0.5 rounded-full">{t("verified")}</span>
-              </div>
-              <p className="text-sm text-gray-400 dark:text-gray-500 mb-5">{t("browseAllProducts", { name: selected.name })}</p>
-              <div className="flex gap-3">
-                {/* ← ده اللي اتغير */}
-                <button
-                  className="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white py-2.5 rounded-full text-sm font-medium transition"
-                  onClick={() => {
-                    setSelected(null);
-                    navigate(`/products?brand=${encodeURIComponent(selected.name)}`);
-                  }}
-                >
-                  {t("viewProducts")}
-                </button>
-                <button
-                  className="px-4 py-2.5 border border-gray-200 dark:border-gray-700 rounded-full text-sm text-gray-500 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
-                  onClick={() => setSelected(null)}
-                >
-                  {t("close")}
-                </button>
-              </div>
-            </div>
+        <BrandModal brand={selected} onClose={() => setSelected(null)}
+          onView={() => { const name = selected.name; setSelected(null); navigate(`/products?brand=${encodeURIComponent(name)}`); }} />
+      )}
+    </div>
+  );
+}
+function BrandModal({ brand, onClose, onView }) {
+  const { t } = useTranslation();
+  const close = useCallback(() => onClose(), [onClose]);
+  const trapRef = useFocusTrap(true, close);
+  return (
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[60] p-4" onClick={onClose}>
+      <div ref={trapRef} role="dialog" aria-modal="true" aria-label={brand.name} tabIndex={-1}
+        className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden outline-none"
+        onClick={(e) => e.stopPropagation()}>
+        <div className="h-52 bg-gradient-to-br from-gray-50 to-emerald-50 dark:from-gray-900 dark:to-emerald-950 flex items-center justify-center p-8">
+          <img src={brand.image} alt={brand.name} width="200" height="200" loading="lazy" decoding="async" className="h-full w-full object-contain" />
+        </div>
+        <div className="p-5">
+          <div className="flex items-center gap-2 mb-1">
+            <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100">{brand.name}</h2>
+            <span className="bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold px-2 py-0.5 rounded-full">{t("verified")}</span>
+          </div>
+          <p className="text-sm text-gray-400 dark:text-gray-500 mb-5">{t("browseAllProducts", { name: brand.name })}</p>
+          <div className="flex gap-3">
+            <button type="button" onClick={onView}
+              className="flex-1 min-h-[44px] bg-emerald-500 hover:bg-emerald-600 text-white rounded-full text-sm font-medium transition">
+              {t("viewProducts")}
+            </button>
+            <button type="button" onClick={onClose}
+              className="min-h-[44px] px-4 border border-gray-200 dark:border-gray-700 rounded-full text-sm text-gray-500 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
+              {t("close")}
+            </button>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

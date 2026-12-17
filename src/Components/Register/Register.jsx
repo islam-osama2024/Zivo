@@ -181,25 +181,31 @@ export default function Register() {
 
               return (
                 <div key={name}>
-                  <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5 block">{label}</label>
+                  <label htmlFor={`register-${name}`} className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5 block">{label}</label>
                   <div className="relative">
                     <Icon className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 text-sm" />
                     <input
+                      id={`register-${name}`}
+                      autoComplete={name === "email" ? "email" : name === "phone" ? "tel" : isPassword ? "new-password" : "name"}
+                      aria-invalid={Boolean(formik.touched[name] && formik.errors[name])}
+                      aria-describedby={formik.touched[name] && formik.errors[name] ? `register-${name}-error` : undefined}
                       type={inputType}
                       name={name}
                       value={formik.values[name]}
                       onChange={(e) => { formik.handleChange(e); setErrorMessage(null); }}
                       onBlur={formik.handleBlur}
                       placeholder={placeholder}
-                      className={`w-full pl-10 pr-${isPassword ? "11" : "4"} py-2.5 border rounded-xl text-sm dark:text-white dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition ${getInputClass(name)}`}
+                      className={`min-h-[44px] w-full ps-10 ${isPassword ? "pe-11" : "pe-4"} border rounded-xl text-sm dark:text-white dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition ${getInputClass(name)}`}
                     />
 
                     {/* Show/Hide password */}
                     {isPassword && (
                       <button
                         type="button"
+                        aria-label={label}
+                        aria-pressed={showPassword}
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 transition"
+                        className="absolute end-0 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 transition"
                       >
                         {showPassword ? <FiEyeOff size={16} /> : <FiEye size={16} />}
                       </button>
@@ -228,7 +234,7 @@ export default function Register() {
 
                   {/* Error message */}
                   {formik.touched[name] && formik.errors[name] && (
-                    <p className="text-xs text-red-500 dark:text-red-400 mt-1 flex items-center gap-1">
+                    <p id={`register-${name}-error`} role="alert" className="text-xs text-red-500 dark:text-red-400 mt-1 flex items-center gap-1">
                       <span>⚠</span> {formik.errors[name]}
                     </p>
                   )}
@@ -240,7 +246,7 @@ export default function Register() {
             <button
               type="submit"
               disabled={loading || strength < 3}
-              className={`w-full py-3 rounded-xl font-semibold text-white text-sm transition-all duration-200 flex items-center justify-center gap-2 mt-2 ${loading || strength < 3
+              className={`w-full min-h-[44px] py-3 rounded-xl font-semibold text-white text-sm transition-all duration-200 flex items-center justify-center gap-2 mt-2 ${loading || strength < 3
                 ? "bg-gray-300 dark:bg-gray-600 cursor-not-allowed"
                 : "bg-emerald-500 hover:bg-emerald-600 shadow-md hover:shadow-emerald-200 dark:hover:shadow-emerald-900 hover:shadow-lg"
                 }`}

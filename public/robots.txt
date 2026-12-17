@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /checkout
+Disallow: /cart
+Disallow: /wishlist
+Disallow: /profile
+Disallow: /orders
+Disallow: /login
+Disallow: /register
+
+Sitemap: https://zivo-six.vercel.app/sitemap.xml
